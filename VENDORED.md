@@ -1,0 +1,46 @@
+# Vendored from New-FPP-Voting
+
+`src/fppctl/fpp/` and the contract-test scaffolding are **copied** from the
+sister project [New-FPP-Voting](https://github.com/PLLaberge/New-FPP-Voting),
+not imported. FPP's plugin manager runs a plain `git clone` (no `--recursive`),
+so a submodule would not populate on install; a shared PyPI package is overkill
+for two consumers. See that repo's `CLAUDE.md` §"Companion plugin" and this
+repo's `CLAUDE.md` decision 1.
+
+## Files that must be kept in step
+
+| This repo | Source in New-FPP-Voting |
+|---|---|
+| `src/fppctl/fpp/__init__.py` | `src/fppvote/fpp/__init__.py` — **verbatim** |
+| `src/fppctl/fpp/adapter.py` | `src/fppvote/fpp/adapter.py` — verbatim **+ the playback-control additions marked below** |
+| `src/fppctl/fpp/http.py` | `src/fppvote/fpp/http.py` — verbatim **+ playback-control impls** |
+| `src/fppctl/fpp/mqtt.py` | `src/fppvote/fpp/mqtt.py` — verbatim **+ HTTP pass-throughs for the new methods** |
+| `src/fppctl/fpp/fake.py` | `src/fppvote/fpp/fake.py` — verbatim **+ playback-control impls** |
+| `tests/test_adapter.py` | `tests/test_adapter.py` — see divergences below |
+| `tests/fixtures/fpp_responses.py` | `tests/fixtures/fpp_responses.py` — verbatim |
+| `tests/fixtures/captured/*` | `tests/fixtures/captured/*` — verbatim (real Pi captures, FPP 9.3) |
+
+## Deliberate divergences
+
+1. **Playback-control write methods.** This plugin is a *controller*; the
+   voting app only ever needs `start_at_item`. `adapter.py`, `http.py`,
+   `fake.py` and `mqtt.py` here add: `play`, `stop_gracefully`, `stop_now`,
+   `next_item`, `prev_item`, `restart_playlist`, `start_playlist`,
+   `set_repeat`, `get_volume`, `set_volume`, `extend_playlist`. Each addition
+   is fenced with a `# --- FPP-Control-Mobile: playback control ---` comment.
+   The `HttpFppAdapter` endpoint choices are **UNVERIFIED** against a real FPP
+   (see `CLAUDE.md` decision 6 / stage 2). If any of these land upstream too,
+   move the fence comments but keep the code identical.
+
+2. **`tests/test_adapter.py`** drops
+   `test_the_sequence_name_is_what_identity_is_built_from` — it depended on
+   `fppvote.catalog.parser.slugify`, and this plugin does no song keying. The
+   field-mapping it guarded (status returns `sequenceName`, not `mediaName`)
+   is still covered by `test_status_reports_what_is_playing`. New tests for
+   the write methods are added at the end.
+
+## Syncing
+
+When New-FPP-Voting's `fpp/` changes, re-copy the file and re-apply the fenced
+additions (they are small and self-contained). Run `pytest` here afterward —
+the contract tests are the check that nothing moved.

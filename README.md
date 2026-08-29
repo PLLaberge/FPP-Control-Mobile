@@ -17,8 +17,10 @@ handed out as a QR code.
 
 ## Status
 
-Design settled, build not started. See [`CLAUDE.md`](CLAUDE.md) for the full
-design and the decisions behind it.
+Early build. Stage 1 done: the FPP adapter (vendored from FPP Voting, plus
+playback-control write methods) with contract tests. No service or UI yet. See
+[`CLAUDE.md`](CLAUDE.md) for the full design and [`VENDORED.md`](VENDORED.md)
+for what's shared with FPP Voting.
 
 ## Relationship to FPP Voting
 

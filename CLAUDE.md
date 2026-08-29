@@ -9,8 +9,11 @@ Owner: Paulin Laberge. Runs a Raspberry Pi Christmas / New Year's / (planned)
 Halloween light show on FPP. This plugin is the phone-sized controller he uses
 on a show night instead of FPP's own Player-Mode dashboard.
 
-Status: **design settled 2026-08-27, build not started.** One stretch goal
-("play this song next") is deliberately deferred — see "Future".
+Status: **design settled 2026-08-27. Stage 1 done 2026-08-28** — `fpp/`
+vendored, playback-control write methods added across all three adapters,
+contract tests green (105 pass). Stage 2 (verify against a real Pi) is next.
+One stretch goal ("play this song next") is deliberately deferred — see
+"Future".
 
 ## What this is
 
@@ -87,10 +90,14 @@ submodule or subtree pointing at FPP Voting would not populate on install. A
 separately published `fpp-adapter` package is overkill for two consumers.
 
 So: **copy `adapter.py`, `http.py`, `mqtt.py`, `fake.py` and
-`tests/test_adapter.py` from FPP Voting into this repo**, and leave a one-line
-pointer in both repos' `CLAUDE.md` noting they are shared and must be kept in
-step. The contract tests come along so "did FPP 10 move something" is
-answerable here too. `TESTED_FPP_VERSIONS` discipline carries over unchanged.
+`tests/test_adapter.py` from FPP Voting into this repo**. The contract tests
+come along so "did FPP 10 move something" is answerable here too;
+`TESTED_FPP_VERSIONS` discipline carries over unchanged.
+
+Done 2026-08-28. **`VENDORED.md` at the repo root is the sync record** — which
+files are verbatim, which carry the fenced playback-control additions, and how
+to re-sync when FPP Voting's `fpp/` changes. FPP Voting's own `CLAUDE.md` gained
+a matching "Companion plugin" pointer.
 
 ### 2. Auth is mandatory, and built first. Token → session cookie.
 
@@ -248,8 +255,14 @@ Env prefix for this service is `FPPCTL_*` (e.g. `FPPCTL_ADMIN_TOKEN`,
 Mirrors FPP Voting's staged approach. Stages 1–5 run entirely on a laptop
 against `FakeFppAdapter` — no Pi needed.
 
-1. **Vendored adapter + write methods + `FakeFppAdapter` support + contract
-   tests.** Laptop only, against the fake.
+1. ~~**Vendored adapter + write methods + `FakeFppAdapter` support + contract
+   tests.**~~ **Done 2026-08-28.** `src/fppctl/fpp/` + `tests/test_adapter.py`
+   + `tests/fixtures/` copied from FPP Voting; 11 playback-control write
+   methods (`play`, `stop_gracefully`, `stop_now`, `next_item`, `prev_item`,
+   `restart_playlist`, `start_playlist`, `set_repeat`, `get_volume`,
+   `set_volume`, `extend_playlist`) added to the Protocol + all three
+   adapters; contract tests green (105 pass, 1 skip). `HttpFppAdapter`'s
+   endpoint choices are **UNVERIFIED** — that is what stage 2 is for.
 2. **`tools/capture_fpp.py` + a real capture from the Pi → confirm every write
    call.** The gate. Nothing downstream is trusted until this passes.
 3. **Service** — FastAPI: `GET /api/status` (aggregated read), `POST
