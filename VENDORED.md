@@ -28,9 +28,12 @@ repo's `CLAUDE.md` decision 1.
    `next_item`, `prev_item`, `restart_playlist`, `start_playlist`,
    `set_repeat`, `get_volume`, `set_volume`, `extend_playlist`. Each addition
    is fenced with a `# --- FPP-Control-Mobile: playback control ---` comment.
-   The `HttpFppAdapter` endpoint choices are **UNVERIFIED** against a real FPP
-   (see `CLAUDE.md` decision 6 / stage 2). If any of these land upstream too,
-   move the fence comments but keep the code identical.
+   The `HttpFppAdapter` endpoints are the exact calls FPP master's own Status
+   page makes (referenced in `http.py`), smoke-tested on the real Pi via
+   `tools/probe_controls.py` (stage 2). `set_repeat` is the one with no clean
+   HTTP path — `HttpFppAdapter` re-starts the current item, `MqttFppAdapter`
+   overrides with a clean publish. If any of these land upstream too, move the
+   fence comments but keep the code identical.
 
 2. **`tests/test_adapter.py`** drops
    `test_the_sequence_name_is_what_identity_is_built_from` — it depended on

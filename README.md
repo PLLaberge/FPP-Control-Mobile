@@ -17,8 +17,10 @@ handed out as a QR code.
 
 ## Status
 
-Early build. Stage 1 done: the FPP adapter (vendored from FPP Voting, plus
-playback-control write methods) with contract tests. No service or UI yet. See
+Early build. Stages 1–2 (laptop side) done: the FPP adapter (vendored from FPP
+Voting, plus playback-control write methods wired to FPP's own Status-page
+endpoints), contract tests, and `tools/capture_fpp.py` + `tools/probe_controls.py`
+for verifying the write calls against a real Pi. No service or UI yet. See
 [`CLAUDE.md`](CLAUDE.md) for the full design and [`VENDORED.md`](VENDORED.md)
 for what's shared with FPP Voting.
 

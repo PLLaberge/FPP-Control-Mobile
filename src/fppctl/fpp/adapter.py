@@ -90,13 +90,20 @@ class FppAdapter(Protocol):
 
     # --- FPP-Control-Mobile: playback control ----------------------------
     # Added for the controller plugin (New-FPP-Voting only ever needs
-    # start_at_item). The HttpFppAdapter implementations of these are
-    # UNVERIFIED against a real FPP — see CLAUDE.md decision 6. FakeFppAdapter
-    # defines the intended behaviour and the contract tests pin it.
+    # start_at_item). HttpFppAdapter's implementations are the exact calls
+    # FPP master's own Status page makes (see the reference block in http.py);
+    # stage 2 smoke-tests them against Paulin's Pi with tools/probe_controls.py.
+    # FakeFppAdapter defines the intended behaviour and the contract tests
+    # pin it.
     #
     # Like every call except get_status(), these raise FppError when FPP is
     # unreachable: a control tap that silently does nothing is worse than an
     # error the caller can show.
+    #
+    # set_repeat() is the one method with no clean HTTP path (FPP only exposes
+    # running-repeat over MQTT). HttpFppAdapter fakes it with a re-start at the
+    # current item — a brief cut. MqttFppAdapter overrides it with a clean
+    # publish.
 
     def play(self) -> None:
         """Resume or begin playback of whatever playlist is loaded."""

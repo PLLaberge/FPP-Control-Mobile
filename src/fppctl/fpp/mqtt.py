@@ -238,6 +238,19 @@ class MqttFppAdapter:
         self.http.start_playlist(name, repeat=repeat)
 
     def set_repeat(self, repeat: bool) -> None:
+        """The one control where MQTT genuinely beats HTTP: FPP takes
+        set/playlist/<name>/repeat (0|1) on the running playlist with no
+        restart, where HttpFppAdapter.set_repeat has to re-start the current
+        item. Publish if we can, fall back to the HTTP compromise if not."""
+        name = self._playlist or None
+        if self._client is not None and name:
+            try:
+                topic = f"{self.topic_root}/set/playlist/{name}/repeat"
+                result = self._client.publish(topic, "1" if repeat else "0")
+                if getattr(result, "rc", 0) == 0:
+                    return
+            except Exception as exc:                  # noqa: BLE001
+                log.warning("MQTT repeat publish failed (%s); using HTTP", exc)
         self.http.set_repeat(repeat)
 
     def get_volume(self) -> int:

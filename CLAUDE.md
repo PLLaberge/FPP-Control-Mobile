@@ -9,11 +9,12 @@ Owner: Paulin Laberge. Runs a Raspberry Pi Christmas / New Year's / (planned)
 Halloween light show on FPP. This plugin is the phone-sized controller he uses
 on a show night instead of FPP's own Player-Mode dashboard.
 
-Status: **design settled 2026-08-27. Stage 1 done 2026-08-28** — `fpp/`
-vendored, playback-control write methods added across all three adapters,
-contract tests green (105 pass). Stage 2 (verify against a real Pi) is next.
-One stretch goal ("play this song next") is deliberately deferred — see
-"Future".
+Status: **design settled 2026-08-27. Stages 1–2 (laptop side) done 2026-08-30.**
+`fpp/` vendored; playback-control writes added across all three adapters and
+rewritten to FPP master's own Status-page endpoints; `tools/capture_fpp.py` +
+`tools/probe_controls.py` written; contract tests green (106 pass). **Stage 2
+still needs Paulin to run the probe against the real Pi.** One stretch goal
+("play this song next") is deliberately deferred — see "Future".
 
 ## What this is
 
@@ -171,21 +172,38 @@ things.
 
 ### 6. Verify every FPP write call against the real Pi before trusting the UI.
 
-Build `tools/capture_fpp.py` (port FPP Voting's) as **stage 2, the gate**.
-Nothing past stage 2 is trusted until each button maps to a confirmed FPP
-endpoint. Best current guesses, all needing Pi confirmation:
+**Stage 2, the gate.** Two tools:
 
-| Button | Likely FPP call | Confidence |
+- `tools/capture_fpp.py` — ported from FPP Voting, plus it grabs
+  `/api/system/volume`, `/api/system/status`, `/api/schedule` and
+  `/api/commands` (the list of command names this FPP accepts), and warns if
+  any command string this plugin sends is missing from it.
+- `tools/probe_controls.py` — sends each write call to the real Pi and checks
+  the show actually reacted, tiered `safe` / `transport` / `full`, with
+  before/after state capture and restore. Gated behind
+  `--i-understand-this-controls-the-show`.
+
+The `HttpFppAdapter` write calls (2026-08-30) are **the exact endpoints FPP
+master's own Status page uses** — sourced from `www/index.php`, `www/js/fpp.js`
+and `www/api/controllers/*.php`, referenced inline in `http.py`. No longer
+guesses. Still not run against Paulin's Pi — that is what `probe_controls.py`
+is for, and no control-page wiring is trusted until it passes there.
+
+| Method | FPP call it makes | Source |
 |---|---|---|
-| Play | `POST /api/command` `"Play"` or `/api/playlists/.../start` | med |
-| Stop Now | `POST /api/command` `"Stop Now"` | med |
-| Stop Gracefully | `POST /api/command` `"Stop Gracefully"` | med |
-| Next / Previous | `POST /api/command` `"Next Playlist Item"` / `"Prev Playlist Item"` | med |
-| Volume get/set | `GET` / `POST /api/system/volume` | high |
-| Start playlist (+repeat) | `POST /api/playlists/<name>/start` or `"Start Playlist"` command w/ repeat arg | med |
-| Repeat toggle | may only exist as a start arg | low |
-| Playlist started at / graceful stop at | `scheduler` block in `/api/fppd/status` | low |
-| Extend / +5 min | scheduler "extend" command | **lowest — verify first** |
+| `play` (resume) | `GET /api/playlists/resume` | playlist.php |
+| `stop_now` | `GET /api/playlists/stop` | fpp.js `StopNow` |
+| `stop_gracefully` | `GET /api/playlists/stopgracefully` | fpp.js `StopGracefully` |
+| `next_item` / `prev_item` | `POST /api/command` `Next` / `Prev Playlist Item` | index.php |
+| `start_playlist` | `POST /api/command` `Start Playlist` `[name,repeat,false,false]` | fpp.js `PlayPlaylist` + PlaylistCommands.cpp |
+| `restart_playlist` | reads status, `Start Playlist At Item` `[name,1,…]` | (no FPP one-shot exists) |
+| `set_repeat` | **no clean HTTP** — restarts current item; MQTT overrides | PlaylistCommands.cpp / MQTT.md |
+| `get_volume` / `set_volume` | `GET` / `POST /api/system/volume` `{"volume":n}` | system.php |
+| `extend_playlist` | `POST /api/command` `Extend Schedule` `[minutes*60]`, clamp ±(180,720) | fpp.js `ExtendSchedule` |
+
+`restart_playlist` and `set_repeat` cause a brief cut when they fire (both
+re-start a playlist item). `set_repeat` over pure HTTP is the one genuinely
+awkward control — flagged for Paulin.
 
 ### 7. Destructive actions confirm; cheap ones don't.
 
@@ -261,10 +279,14 @@ against `FakeFppAdapter` — no Pi needed.
    methods (`play`, `stop_gracefully`, `stop_now`, `next_item`, `prev_item`,
    `restart_playlist`, `start_playlist`, `set_repeat`, `get_volume`,
    `set_volume`, `extend_playlist`) added to the Protocol + all three
-   adapters; contract tests green (105 pass, 1 skip). `HttpFppAdapter`'s
-   endpoint choices are **UNVERIFIED** — that is what stage 2 is for.
-2. **`tools/capture_fpp.py` + a real capture from the Pi → confirm every write
-   call.** The gate. Nothing downstream is trusted until this passes.
+   adapters; contract tests green (105 pass, 1 skip).
+2. **Confirm every write call against FPP.** Laptop part **done 2026-08-30**:
+   `HttpFppAdapter`'s calls rewritten from guesses to FPP master's own
+   Status-page endpoints (decision 6 table), `tools/capture_fpp.py` and
+   `tools/probe_controls.py` written, contract tests pin the exact wire calls
+   (106 pass). **Still open:** Paulin runs both tools against the Pi
+   (`probe_controls.py --tier full`) and commits the refreshed captures.
+   Nothing downstream is trusted until that passes on the real FPP.
 3. **Service** — FastAPI: `GET /api/status` (aggregated read), `POST
    /api/command/*` (write routes), `GET /api/config` + `PUT /api/admin/config`
    (quick-switch buttons), token→cookie auth, JSON config module. Laptop

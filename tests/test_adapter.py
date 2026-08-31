@@ -47,6 +47,10 @@ def _routes(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=R.SYSTEM_INFO)
     if path == "/api/playlists":
         return httpx.Response(200, json=R.PLAYLISTS)
+    if path.startswith("/api/playlists/"):
+        # /api/playlists/stop, /stopgracefully, /resume — plain-text routes,
+        # exactly what FPP answers (a bare string, not JSON).
+        return httpx.Response(200, text="OK")
     if path.startswith("/api/playlist/"):
         return httpx.Response(200, json=R.PLAYLIST_CHRISTMAS)
     if path == "/api/command":
@@ -135,11 +139,12 @@ def test_version_is_reported(adapter):
 
 
 # ---------------------------------------------- FPP-Control-Mobile: control
-# The endpoint choices behind these are UNVERIFIED (see VENDORED.md /
-# CLAUDE.md decision 6). What the contract fixes now: every implementation
-# exposes the method, accepts the call against a reachable FPP without
-# raising, and — for the fake, which defines the behaviour — actually moves
-# the state get_status() reports.
+# The HttpFppAdapter endpoints are FPP master's own Status-page calls (see the
+# reference block in http.py); stage 2 smoke-tests them on the real Pi via
+# tools/probe_controls.py. What the contract fixes here: every implementation
+# exposes the method and accepts the call against a reachable FPP without
+# raising; the fake (which defines the behaviour) actually moves the state
+# get_status() reports; and the HTTP adapter hits the exact FPP paths.
 def test_every_control_call_is_accepted(adapter):
     adapter.play()
     adapter.next_item()
@@ -169,6 +174,56 @@ def test_control_calls_raise_when_fpp_is_unreachable():
                  lambda: fake.extend_playlist(5)):
         with pytest.raises(FppError):
             call()
+
+
+def test_http_control_calls_hit_fpps_own_endpoints():
+    """Pin every write to exactly the path/command FPP master's Status page
+    uses, so a later tidy-up that moves an endpoint fails here, not on a show
+    night. Sourced from www/index.php, www/js/fpp.js, www/api/controllers/."""
+    seen = []
+
+    def routes(request):
+        seen.append((request.method, request.url.path,
+                     request.content.decode() if request.content else ""))
+        return _routes(request)
+
+    a = http_adapter(routes)
+
+    a.play()
+    assert ("GET", "/api/playlists/resume", "") == seen[-1]
+    a.stop_now()
+    assert ("GET", "/api/playlists/stop", "") == seen[-1]
+    a.stop_gracefully()
+    assert ("GET", "/api/playlists/stopgracefully", "") == seen[-1]
+
+    seen.clear(); a.next_item()
+    assert seen[-1][:2] == ("POST", "/api/command")
+    assert json.loads(seen[-1][2]) == {"command": "Next Playlist Item"}
+
+    seen.clear(); a.prev_item()
+    assert json.loads(seen[-1][2]) == {"command": "Prev Playlist Item"}
+
+    seen.clear(); a.start_playlist("New Years 2026", repeat=False)
+    assert json.loads(seen[-1][2]) == {
+        "command": "Start Playlist",
+        "args": ["New Years 2026", "false", "false", "false"]}
+
+    seen.clear(); a.restart_playlist()       # reads status, restarts at item 1
+    assert json.loads(seen[-1][2]) == {
+        "command": "Start Playlist At Item",
+        "args": ["Christmas 2025", "1", "true", "false", "false"]}
+
+    seen.clear(); a.extend_playlist(5)
+    assert json.loads(seen[-1][2]) == {
+        "command": "Extend Schedule", "args": ["300"]}
+    seen.clear(); a.extend_playlist(9999)    # popup clamps to +720 minutes
+    assert json.loads(seen[-1][2])["args"] == [str(720 * 60)]
+
+    seen.clear(); a.set_volume(40)
+    assert seen[-1][:2] == ("POST", "/api/system/volume")
+    assert json.loads(seen[-1][2]) == {"volume": 40}
+    seen.clear(); a.get_volume()
+    assert seen[-1][:2] == ("GET", "/api/system/volume")
 
 
 def test_the_fake_transport_moves_through_the_playlist():

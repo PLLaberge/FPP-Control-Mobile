@@ -243,12 +243,20 @@ class HttpFppAdapter:
                 f"could not start {playlist!r} at item {index}: {exc}") from exc
 
     # --- FPP-Control-Mobile: playback control ------------------------------
-    # UNVERIFIED endpoint choices — see CLAUDE.md decision 6 and stage 2.
-    # These use FPP's documented `/api/command` names and `/api/system/volume`
-    # REST endpoint; the exact command strings and argument shapes are the
-    # single most likely thing here to be wrong, exactly like start_at_item
-    # above. tools/capture_fpp.py against the Pi is the gate before a show
-    # relies on any of them.
+    # Endpoints below are taken from FPP master's own Status page — the exact
+    # calls its Play/Prev/Next/Stop/Extend buttons and volume slider make:
+    #   www/index.php               (button onClick handlers, Prev/Next Item)
+    #   www/js/fpp.js               (StopNow/StopGracefully/SetVolume/ExtendSchedule)
+    #   www/api/controllers/playlist.php  (GET /api/playlists/stop|resume|...)
+    #   www/api/controllers/system.php    (GET/POST /api/system/volume)
+    #   src/commands/PlaylistCommands.cpp (command names + arg order)
+    # They are still SMOKE-TESTED against Paulin's real Pi at stage 2 via
+    # tools/probe_controls.py — FPP's REST surface has moved before, and this
+    # is a controller, so a wrong call stops a show rather than miscounting a
+    # vote. But these are FPP's calls, not guesses.
+    #
+    # set_repeat() is the one control with no clean HTTP path — see its
+    # docstring.
 
     def _post(self, path: str, payload=None):
         """POST to FPP, raising FppError on anything but a clean 2xx. Used by
@@ -262,22 +270,38 @@ class HttpFppAdapter:
         except Exception as exc:                      # noqa: BLE001
             raise FppError(f"POST {path} failed: {exc}") from exc
 
+    def _rest(self, path: str) -> str:
+        """GET a plain-text REST control route (/api/playlists/stop and
+        friends). Not _get(): those routes answer with a bare string, not
+        JSON, so .json() would raise on a success."""
+        try:
+            response = self._client.get(f"{self.base_url}{path}",
+                                        timeout=self.timeout)
+            response.raise_for_status()
+            return response.text
+        except Exception as exc:                      # noqa: BLE001
+            raise FppError(f"GET {path} failed: {exc}") from exc
+
     def _command(self, name: str, *args) -> None:
-        self._post("/api/command",
-                   {"command": name, "args": [*args]} if args
-                   else {"command": name})
+        """POST /api/command {"command", "args"} — the form start_at_item uses
+        and the one FPP has kept stable. FPP's C++ arg parser wants strings
+        for every arg, including bools ("true"/"false") and ints."""
+        body = {"command": name}
+        if args:
+            body["args"] = [str(a) for a in args]
+        self._post("/api/command", body)
 
     def play(self) -> None:
-        # FPP has no bare "Play"; "Resume Playlist" un-pauses, and a fully
-        # stopped player needs "Start Playlist" with a name instead. The
-        # controller UI calls start_playlist() for the cold-start case.
-        self._command("Resume Playlist")
+        """Resume a paused playlist. A fully *stopped* player has nothing to
+        resume — the UI calls start_playlist() for that (its own Play button
+        is a Start Playlist At Item, not a resume)."""
+        self._rest("/api/playlists/resume")
 
     def stop_gracefully(self) -> None:
-        self._command("Stop Gracefully")
+        self._rest("/api/playlists/stopgracefully")
 
     def stop_now(self) -> None:
-        self._command("Stop Now")
+        self._rest("/api/playlists/stop")
 
     def next_item(self) -> None:
         self._command("Next Playlist Item")
@@ -286,19 +310,48 @@ class HttpFppAdapter:
         self._command("Prev Playlist Item")
 
     def restart_playlist(self) -> None:
-        # May not exist as its own command; the fallback is start_playlist()
-        # with the currently-playing name, which the caller can do instead.
-        self._command("Restart Playlist")
+        """Start the current playlist again from item 1. FPP has no one-shot
+        for this ('Restart Playlist Item' only restarts the *current* item),
+        so this reads what is playing and re-starts it at position 1,
+        repeating. A brief cut at the moment it fires, like any playlist
+        (re)start."""
+        status = self.get_status()
+        if not status.playlist_name:
+            raise FppError("nothing is playing to restart")
+        self._command("Start Playlist At Item", status.playlist_name, 1,
+                      "true", "false", "false")
 
     def start_playlist(self, name: str, *, repeat: bool = True) -> None:
-        # FPP's "Start Playlist" takes (playlist, repeat, ...) — arg names and
-        # the truthy form ("true"/1/"1") are unconfirmed.
-        self._command("Start Playlist", name, "true" if repeat else "false")
+        # args per PlaylistCommands.cpp: name, repeat, ifNotRunning,
+        # scheduleProtected. Matches www/js/fpp.js PlayPlaylist().
+        self._command("Start Playlist", name, "true" if repeat else "false",
+                      "false", "false")
 
     def set_repeat(self, repeat: bool) -> None:
-        # Repeat may only be settable as a Start Playlist argument; this
-        # standalone command is a guess.
-        self._command("Set Playlist Repeat", "true" if repeat else "false")
+        """Toggle looping on the *already running* playlist.
+
+        FPP exposes this over MQTT (set/playlist/<name>/repeat 0|1) but has no
+        HTTP route or command for it — repeat is otherwise only a Start
+        Playlist argument. So over HTTP the only way is to re-start the
+        current playlist at its current position with the new flag, which
+        costs a brief cut. MqttFppAdapter should override this with the clean
+        publish; see CLAUDE.md and stage 2 notes.
+        """
+        status = self.get_status()
+        if not status.playlist_name:
+            raise FppError("nothing is playing to set repeat on")
+        # current_playlist.index in the status is 1-based already.
+        item = 1
+        raw = self._get("/api/fppd/status")
+        if isinstance(raw, dict):
+            cp = raw.get("current_playlist")
+            if isinstance(cp, dict):
+                try:
+                    item = max(1, int(cp.get("index", 1)))
+                except (TypeError, ValueError):
+                    item = 1
+        self._command("Start Playlist At Item", status.playlist_name, item,
+                      "true" if repeat else "false", "false", "false")
 
     def get_volume(self) -> int:
         payload = self._get("/api/system/volume")
@@ -316,6 +369,8 @@ class HttpFppAdapter:
         self._post("/api/system/volume", {"volume": level})
 
     def extend_playlist(self, minutes: int) -> None:
-        # Lowest-confidence call in the file. The scheduler "extend" action is
-        # barely documented; this is a placeholder command name.
-        self._command("Extend Schedule", int(minutes))
+        """Push tonight's scheduled graceful-stop out (or in, if negative).
+        www/js/fpp.js ExtendSchedule() sends minutes*60 to the 'Extend
+        Schedule' command; its popup clamps to -180..+720 minutes."""
+        minutes = max(-180, min(720, int(minutes)))
+        self._command("Extend Schedule", minutes * 60)
