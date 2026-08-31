@@ -337,21 +337,17 @@ class HttpFppAdapter:
         costs a brief cut. MqttFppAdapter should override this with the clean
         publish; see CLAUDE.md and stage 2 notes.
         """
-        status = self.get_status()
-        if not status.playlist_name:
+        raw = self.raw_status()
+        cp = raw.get("current_playlist") if isinstance(raw, dict) else None
+        name = cp.get("playlist") if isinstance(cp, dict) else None
+        if not name:
             raise FppError("nothing is playing to set repeat on")
-        # current_playlist.index in the status is 1-based already.
-        item = 1
-        raw = self._get("/api/fppd/status")
-        if isinstance(raw, dict):
-            cp = raw.get("current_playlist")
-            if isinstance(cp, dict):
-                try:
-                    item = max(1, int(cp.get("index", 1)))
-                except (TypeError, ValueError):
-                    item = 1
-        self._command("Start Playlist At Item", status.playlist_name, item,
-                      "true" if repeat else "false", "false", "false")
+        try:
+            item = max(1, int(cp.get("index", 1)))   # index is 1-based already
+        except (TypeError, ValueError):
+            item = 1
+        self._command("Start Playlist At Item", name,
+                      item, "true" if repeat else "false", "false", "false")
 
     def get_volume(self) -> int:
         payload = self._get("/api/system/volume")
@@ -374,3 +370,7 @@ class HttpFppAdapter:
         Schedule' command; its popup clamps to -180..+720 minutes."""
         minutes = max(-180, min(720, int(minutes)))
         self._command("Extend Schedule", minutes * 60)
+
+    def raw_status(self) -> dict:
+        payload = self._get("/api/fppd/status")
+        return payload if isinstance(payload, dict) else {}

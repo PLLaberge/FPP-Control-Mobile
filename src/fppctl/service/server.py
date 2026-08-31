@@ -1,0 +1,231 @@
+"""The FastAPI service.
+
+Handlers are sync `def`, so FastAPI runs them in its threadpool — the poller's
+lock and the blocking httpx calls behind it belong there, not on the event
+loop. There is no background task; the poller is a TTL cache (see poller.py).
+
+The module is `server.py`, never `app.py`: a submodule named `app` shadows the
+package `__getattr__` that builds the ASGI app, and uvicorn then fails with
+"'module' object is not callable" at the first request.
+"""
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+
+from fastapi import Body, Depends, FastAPI, HTTPException, Request, Response
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from ..fpp import FppError, HttpFppAdapter, MqttFppAdapter, from_catalog
+from . import appconfig, auth
+from .config import Config
+from .poller import Poller
+
+log = logging.getLogger(__name__)
+STATIC = Path(__file__).resolve().parents[1] / "web" / "static"
+
+# A tiny show so `FPPCTL_FAKE=1` runs a believable page with no Pi.
+_FAKE_SHOW = {
+    "Evening Loop": [
+        ("Wizards in Winter.fseq", "Wizards in Winter", "02:57"),
+        ("Carol of the Bells.fseq", "Carol of the Bells", "02:11"),
+        ("Zero.fseq", "Zero", "03:44"),
+    ],
+    "New Year Countdown": [
+        ("Auld Lang Syne.fseq", "Auld Lang Syne", "02:30"),
+        ("Firework.fseq", "Firework", "03:48"),
+    ],
+    "Halloween 2026": [("Thriller.fseq", "Thriller", "05:57")],
+}
+
+
+def build_adapter(config: Config):
+    if config.fake_fpp:
+        fake = from_catalog(_FAKE_SHOW)
+        fake.start_at_item("Evening Loop", 1)
+        return fake
+    http = HttpFppAdapter(config.fpp_url, timeout=config.fpp_timeout)
+    if not config.mqtt_host:
+        return http
+    mqtt = MqttFppAdapter(http, host=config.mqtt_host, port=config.mqtt_port,
+                          hostname=config.mqtt_hostname)
+    mqtt.connect()
+    return mqtt
+
+
+# action -> (needs_body, fn(adapter, body) -> None). A closed set; unknown
+# actions 404. Bodies are validated here, not by a model per route — there are
+# eleven near-identical routes and one table reads better than eleven stubs.
+def _dispatch():
+    def _int(body, key, lo, hi, default=None):
+        v = body.get(key, default)
+        try:
+            v = int(v)
+        except (TypeError, ValueError):
+            raise HTTPException(400, f"{key!r} must be an integer")
+        if not lo <= v <= hi:
+            raise HTTPException(400, f"{key!r} must be between {lo} and {hi}")
+        return v
+
+    return {
+        "play":            lambda a, b: a.play(),
+        "stop-gracefully": lambda a, b: a.stop_gracefully(),
+        "stop-now":        lambda a, b: a.stop_now(),
+        "next":            lambda a, b: a.next_item(),
+        "previous":        lambda a, b: a.prev_item(),
+        "restart":         lambda a, b: a.restart_playlist(),
+        "volume":          lambda a, b: a.set_volume(_int(b, "level", 0, 100)),
+        "repeat":          lambda a, b: a.set_repeat(bool(b.get("repeat"))),
+        "extend":          lambda a, b: a.extend_playlist(_int(b, "minutes", -180, 720)),
+        "start-playlist":  lambda a, b: a.start_playlist(
+            _name(b), repeat=bool(b.get("repeat", True))),
+    }
+
+
+def _name(body) -> str:
+    name = str(body.get("name") or "").strip()
+    if not name:
+        raise HTTPException(400, "'name' is required")
+    return name
+
+
+def create_app(config: Config | None = None, *, adapter=None) -> FastAPI:
+    config = config or Config.from_env()
+    adapter = adapter if adapter is not None else build_adapter(config)
+    secret = auth.load_or_create_secret(config.secret_path)
+    poller = Poller(adapter, config)
+    actions = _dispatch()
+
+    app = FastAPI(title="FPP-Control-Mobile")
+    app.state.config = config
+    app.state.adapter = adapter
+    app.state.poller = poller
+
+    # ------------------------------------------------------------- auth
+    def authed(request: Request) -> bool:
+        return auth.is_authed(
+            admin_token=config.admin_token, secret=secret,
+            header=request.headers.get("x-admin-token"),
+            cookie=request.cookies.get(auth.COOKIE))
+
+    def require_auth(request: Request) -> None:
+        if not authed(request):
+            raise HTTPException(401, "log in on the control page, or send "
+                                     "X-Admin-Token")
+
+    @app.get("/api/auth")
+    def auth_state(request: Request):
+        """No auth: the page calls this first to decide whether to show a
+        login prompt."""
+        return {"authed": authed(request), "required": bool(config.admin_token)}
+
+    @app.post("/api/login")
+    def login(response: Response, body: dict = Body(default={})):
+        token = str(body.get("token") or "")
+        if config.admin_token and not auth.token_matches(token, config.admin_token):
+            raise HTTPException(401, "wrong token")
+        response.set_cookie(auth.COOKIE, auth.session_value(secret),
+                            max_age=auth.COOKIE_MAX_AGE, httponly=True,
+                            samesite="lax")
+        return {"ok": True}
+
+    @app.post("/api/logout")
+    def logout(response: Response):
+        response.delete_cookie(auth.COOKIE)
+        return {"ok": True}
+
+    # ------------------------------------------------------------- reads
+    @app.get("/api/status")
+    def status(_: None = Depends(require_auth)):
+        data = poller.get().to_dict()
+        data["voting_configured"] = bool(config.voting_url)
+        return data
+
+    @app.get("/api/health")
+    def health():
+        """Boring and observable — curl this at 6pm on a cold night."""
+        snap = poller.get()
+        return {"ok": snap.fpp_reachable, "fpp_reachable": snap.fpp_reachable,
+                "fpp_version": snap.fpp_version, "status": snap.status,
+                "playlist": snap.playlist, "error": snap.error,
+                "voting_configured": bool(config.voting_url)}
+
+    @app.get("/api/config")
+    def get_config(_: None = Depends(require_auth)):
+        return {"buttons": appconfig.load(config.config_path)}
+
+    @app.put("/api/admin/config")
+    def put_config(body: dict = Body(...), _: None = Depends(require_auth)):
+        """Save the quick-switch buttons. Rejected if any target playlist is
+        not one FPP currently knows — the point is that a bad name is caught
+        here, not on a live tap during an event."""
+        buttons = body.get("buttons")
+        try:
+            clean = appconfig.normalise(buttons)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        try:
+            known = set(adapter.list_playlists())
+        except FppError:
+            known = None                       # FPP down — cannot check, allow
+        if known is not None:
+            missing = sorted({b["playlist"] for b in clean} - known)
+            if missing:
+                raise HTTPException(
+                    400, f"no such playlist on FPP: {', '.join(missing)}")
+        saved = appconfig.save(config.config_path, clean)
+        return {"buttons": saved}
+
+    # ------------------------------------------------------------- commands
+    @app.post("/api/command/{action}")
+    def command(action: str, body: dict = Body(default={}),
+                _: None = Depends(require_auth)):
+        if action == "quick-switch":
+            return _quick_switch(body)
+        fn = actions.get(action)
+        if fn is None:
+            raise HTTPException(404, f"unknown command: {action!r}")
+        try:
+            fn(adapter, body or {})
+        except FppError as e:
+            raise HTTPException(502, f"FPP rejected {action!r}: {e}")
+        poller.invalidate()
+        return {"ok": True, "status": poller.get().to_dict()}
+
+    def _quick_switch(body: dict):
+        buttons = appconfig.load(config.config_path)
+        try:
+            idx = int(body.get("index"))
+            button = buttons[idx]
+        except (TypeError, ValueError, IndexError):
+            raise HTTPException(400, "no quick-switch button at that index")
+        try:
+            adapter.start_playlist(button["playlist"], repeat=button["repeat"])
+        except FppError as e:
+            raise HTTPException(502, f"could not start {button['playlist']!r}: {e}")
+        poller.invalidate()
+        return {"ok": True, "started": button["playlist"],
+                "status": poller.get().to_dict()}
+
+    # ------------------------------------------------------------- pages
+    if STATIC.is_dir():
+        app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+    def _page(name: str):
+        path = STATIC / name
+        if path.is_file():
+            return FileResponse(path, headers={"Cache-Control": "no-cache"})
+        return JSONResponse(
+            {"detail": f"{name} not built yet (stage 4); the API is up"},
+            status_code=503)
+
+    @app.get("/")
+    def index():
+        return _page("control.html")
+
+    @app.get("/settings")
+    def settings():
+        return _page("settings.html")
+
+    return app

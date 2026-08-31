@@ -227,6 +227,33 @@ class FakeFppAdapter:
         self.schedule_extended_by += int(minutes)
         self.control_calls.append(("extend_playlist", int(minutes)))
 
+    def raw_status(self) -> dict:
+        """Synthesise the fields the controller reads off a real
+        /api/fppd/status: volume, repeat_mode, position/count, and a
+        (empty) scheduler block. Shape mirrors FPP 9.3."""
+        if self.offline:
+            raise FppError("FPP is offline (fake)")
+        entries = self._entries()
+        playing = self.status == STATUS_PLAYING and self.current_entry() is not None
+        base = self.get_status()
+        return {
+            "status": 1 if playing else 0,
+            "status_name": "playing" if playing else "idle",
+            "current_playlist": {
+                "playlist": self.playlist_name or "",
+                "index": str(self.position + 1) if entries else "0",
+                "count": str(len(entries)),
+                "type": "both",
+            },
+            "current_sequence": base.sequence_name or "",
+            "seconds_elapsed": int(base.seconds_elapsed),
+            "seconds_remaining": int(base.seconds_remaining),
+            "repeat_mode": 1 if self.repeat else 0,
+            "volume": self.volume,
+            "next_playlist": {"playlist": "", "start_time": ""},
+            "scheduler": {},
+        }
+
 
 def from_catalog(playlists: dict[str, list[tuple]], **kwargs) -> FakeFppAdapter:
     """Build a fake from (sequence, media, 'mm:ss') tuples — the same shape the

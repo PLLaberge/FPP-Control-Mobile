@@ -88,9 +88,10 @@ class FppAdapter(Protocol):
         """Jump to a playlist position — how a vote result gets played."""
         ...
 
-    # --- FPP-Control-Mobile: playback control ----------------------------
+    # --- FPP-Control-Mobile: playback control + raw_status --------------
     # Added for the controller plugin (New-FPP-Voting only ever needs
-    # start_at_item). HttpFppAdapter's implementations are the exact calls
+    # start_at_item and the parsed get_status). HttpFppAdapter's write
+    # implementations are the exact calls
     # FPP master's own Status page makes (see the reference block in http.py);
     # stage 2 smoke-tests them against Paulin's Pi with tools/probe_controls.py.
     # FakeFppAdapter defines the intended behaviour and the contract tests
@@ -149,6 +150,18 @@ class FppAdapter(Protocol):
 
     def extend_playlist(self, minutes: int) -> None:
         """Push tonight's scheduled graceful-stop out by `minutes`."""
+        ...
+
+    def raw_status(self) -> dict:
+        """The whole `/api/fppd/status` body, unparsed.
+
+        get_status() returns the small normalised slice the voting app needs;
+        the controller also wants volume, repeat_mode, the scheduler block
+        (playlist started-at / graceful-stop-at) and the current
+        position/count, which all live in the raw payload. Raises FppError
+        like the other reads — the poller guards it and falls back to the
+        parsed status alone.
+        """
         ...
 
 

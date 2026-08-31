@@ -17,11 +17,12 @@ handed out as a QR code.
 
 ## Status
 
-Early build. Stages 1–2 (laptop side) done: the FPP adapter (vendored from FPP
-Voting, plus playback-control write methods wired to FPP's own Status-page
-endpoints), contract tests, and `tools/capture_fpp.py` + `tools/probe_controls.py`
-for verifying the write calls against a real Pi. No service or UI yet. See
-[`CLAUDE.md`](CLAUDE.md) for the full design and [`VENDORED.md`](VENDORED.md)
+Early build. Stages 1–3 done: the FPP adapter (vendored from FPP Voting, plus
+playback-control write methods verified against a real Pi) and the FastAPI
+service — `GET /api/status`, `POST /api/command/{action}`, token→cookie auth,
+and the quick-switch button config. No UI yet (`GET /` returns 503 until
+stage 4). Run it with `FPPCTL_FAKE=1 uvicorn fppctl.service:app` for a Pi-less
+demo. See [`CLAUDE.md`](CLAUDE.md) for the design and [`VENDORED.md`](VENDORED.md)
 for what's shared with FPP Voting.
 
 ## Relationship to FPP Voting

@@ -9,12 +9,11 @@ Owner: Paulin Laberge. Runs a Raspberry Pi Christmas / New Year's / (planned)
 Halloween light show on FPP. This plugin is the phone-sized controller he uses
 on a show night instead of FPP's own Player-Mode dashboard.
 
-Status: **design settled 2026-08-27. Stages 1–2 (laptop side) done 2026-08-30.**
-`fpp/` vendored; playback-control writes added across all three adapters and
-rewritten to FPP master's own Status-page endpoints; `tools/capture_fpp.py` +
-`tools/probe_controls.py` written; contract tests green (106 pass). **Stage 2
-still needs Paulin to run the probe against the real Pi.** One stretch goal
-("play this song next") is deliberately deferred — see "Future".
+Status: **design settled 2026-08-27. Stages 1–3 done 2026-08-30.** `fpp/`
+vendored; playback-control writes wired to FPP's own Status-page endpoints and
+verified against the real Pi; FastAPI service built (`src/fppctl/service/`),
+137 tests pass. Next: stage 4, the `control.html` / `settings.html` pages. One
+stretch goal ("play this song next") is deliberately deferred — see "Future".
 
 ## What this is
 
@@ -266,6 +265,34 @@ directly under it.
 Env prefix for this service is `FPPCTL_*` (e.g. `FPPCTL_ADMIN_TOKEN`,
 `FPPCTL_FPP_URL`, `FPPCTL_VOTING_URL`, `FPPCTL_PORT`).
 
+### 11. The status view is a TTL cache, not a follower loop.
+
+New-FPP-Voting runs a background `Follower` task that ticks every second
+because the vote handover must fire ~2s before a song ends. **Nothing here is
+timing-critical** — the control page just wants fresh-ish numbers — so
+`service/poller.py` is a plain cache instead: `GET /api/status` calls
+`Poller.get()`, which refreshes at most once per `status_ttl_seconds` (default
+1s) however many viewers poll, single-flighted by a `threading.Lock`. A
+command route calls `poller.invalidate()` so the next read is immediate, and
+returns the fresh snapshot in its own response so the page needn't re-poll.
+No lifespan task, no `asyncio.create_task`, far less to break. If MQTT is added
+later (decision 5) that becomes a real follower-shaped change and this gets
+revisited.
+
+One snapshot is built from **one `adapter.get_status()` + one
+`adapter.raw_status()`** (the vendored `raw_status` addition — see
+`VENDORED.md`): the parsed status for playing/idle/timing, the raw body for
+volume, `repeat_mode`, the `scheduler` block (started-at / graceful-stop-at)
+and position/count. Plus `get_playlist` (cached) for "next in playlist" and
+one short-timeout GET to the voting `/api/leader`. Every one of those beyond
+`get_status()` is guarded — a failure degrades one field, never the snapshot.
+
+Auth (`service/auth.py`): the token is exchanged once at `POST /api/login` for
+a signed session cookie (`hmac(secret, sentinel)`, 90 days) so a phone isn't
+pasting `X-Admin-Token` every session; the header still works for scripting.
+Empty `admin_token` = open, same as New-FPP-Voting's `/admin`. `/api/health`
+is the only endpoint left unauthenticated.
+
 ---
 
 ## Build order
@@ -280,23 +307,27 @@ against `FakeFppAdapter` — no Pi needed.
    `restart_playlist`, `start_playlist`, `set_repeat`, `get_volume`,
    `set_volume`, `extend_playlist`) added to the Protocol + all three
    adapters; contract tests green (105 pass, 1 skip).
-2. **Confirm every write call against FPP.** Laptop part **done 2026-08-30**:
+2. ~~**Confirm every write call against FPP.**~~ **Done 2026-08-30.**
    `HttpFppAdapter`'s calls rewritten from guesses to FPP master's own
-   Status-page endpoints (decision 6 table), `tools/capture_fpp.py` and
-   `tools/probe_controls.py` written, contract tests pin the exact wire calls
-   (106 pass). **Still open:** Paulin runs both tools against the Pi
-   (`probe_controls.py --tier full`) and commits the refreshed captures.
-   Nothing downstream is trusted until that passes on the real FPP.
-3. **Service** — FastAPI: `GET /api/status` (aggregated read), `POST
-   /api/command/*` (write routes), `GET /api/config` + `PUT /api/admin/config`
-   (quick-switch buttons), token→cookie auth, JSON config module. Laptop
-   against the fake.
-4. **The pages** — `control.html` (polls `/api/status`, posts commands, renders
-   the quick-switch buttons from `/api/config`) and the Settings screen.
-   Headless-check them the way FPP Voting's `test_vote_page.py` does (every id
-   exists, every URL is a real route).
-5. **Vote-leader integration** — call FPP Voting's `/api/leader` with graceful
-   degradation.
+   Status-page endpoints (decision 6 table); `tools/capture_fpp.py` +
+   `tools/probe_controls.py` written; Paulin ran `probe_controls.py --tier
+   full` against the Pi — 11/12 PASS, 0 FAIL (`extend_playlist` accepted,
+   inconclusive with no schedule running); captures refreshed and committed.
+3. ~~**Service**~~ **Done 2026-08-30.** `src/fppctl/service/`:
+   `config.py` (`FPPCTL_*` env), `appconfig.py` (quick-switch JSON store),
+   `auth.py` (token → signed session cookie), `poller.py` (a **TTL cache, not
+   a follower loop** — see decision 11), `server.py` (`create_app`). Routes:
+   `GET /api/status` `/api/health` `/api/config` `/api/auth`,
+   `PUT /api/admin/config`, `POST /api/login` `/api/logout`
+   `/api/command/{action}` (11 actions via a dispatch table). 137 tests pass.
+   `GET /` / `GET /settings` return 503 until stage 4 builds the pages.
+4. **The pages** — `web/static/control.html` (polls `/api/status`, posts
+   commands, renders the quick-switch buttons from `/api/config`) and
+   `settings.html`. Headless-check them the way FPP Voting's `test_vote_page.py`
+   does (every id exists, every URL is a real route).
+5. **Vote-leader integration** — ~~poller already calls FPP Voting's
+   `/api/leader` with graceful degradation~~ **wired in stage 3**; stage 5 is
+   now just the page showing the line.
 6. **Package as a plugin** — the decision-10 file set above.
 7. **Install on the Pi, add to the tunnel, set the admin token.** Needs the
    real Pi; write `docs/DEPLOY.md` as runnable steps.

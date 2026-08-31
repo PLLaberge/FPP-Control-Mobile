@@ -261,3 +261,6 @@ class MqttFppAdapter:
 
     def extend_playlist(self, minutes: int) -> None:
         self.http.extend_playlist(minutes)
+
+    def raw_status(self) -> dict:
+        return self.http.raw_status()

@@ -42,7 +42,10 @@ def _routes(request: httpx.Request) -> httpx.Response:
     """A stand-in FPP built from the canned responses."""
     path = request.url.path
     if path == "/api/fppd/status":
-        return httpx.Response(200, json=R.STATUS_PLAYING)
+        # repeat_mode is on a real FPP status but not in the shared fixture
+        # (New-FPP-Voting's parser ignores it); the controller's raw_status()
+        # reads it, so the stand-in FPP carries it.
+        return httpx.Response(200, json={**R.STATUS_PLAYING, "repeat_mode": 1})
     if path == "/api/system/info":
         return httpx.Response(200, json=R.SYSTEM_INFO)
     if path == "/api/playlists":
@@ -224,6 +227,23 @@ def test_http_control_calls_hit_fpps_own_endpoints():
     assert json.loads(seen[-1][2]) == {"volume": 40}
     seen.clear(); a.get_volume()
     assert seen[-1][:2] == ("GET", "/api/system/volume")
+
+
+def test_raw_status_carries_the_controller_fields(adapter):
+    """The poller reads volume / repeat_mode / position off the raw body that
+    get_status() throws away. Every adapter must return a dict with them."""
+    raw = adapter.raw_status()
+    assert isinstance(raw, dict)
+    assert "volume" in raw and "repeat_mode" in raw
+    cp = raw.get("current_playlist")
+    assert isinstance(cp, dict) and cp.get("playlist") == "Christmas 2025"
+
+
+def test_raw_status_raises_when_fpp_is_unreachable():
+    fake = from_catalog(SHOW)
+    fake.go_offline()
+    with pytest.raises(FppError):
+        fake.raw_status()
 
 
 def test_the_fake_transport_moves_through_the_playlist():

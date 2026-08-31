@@ -22,12 +22,15 @@ repo's `CLAUDE.md` decision 1.
 
 ## Deliberate divergences
 
-1. **Playback-control write methods.** This plugin is a *controller*; the
-   voting app only ever needs `start_at_item`. `adapter.py`, `http.py`,
-   `fake.py` and `mqtt.py` here add: `play`, `stop_gracefully`, `stop_now`,
-   `next_item`, `prev_item`, `restart_playlist`, `start_playlist`,
-   `set_repeat`, `get_volume`, `set_volume`, `extend_playlist`. Each addition
-   is fenced with a `# --- FPP-Control-Mobile: playback control ---` comment.
+1. **Playback-control write methods + `raw_status()`.** This plugin is a
+   *controller*; the voting app only ever needs `start_at_item` and the parsed
+   `get_status()`. `adapter.py`, `http.py`, `fake.py` and `mqtt.py` here add:
+   `play`, `stop_gracefully`, `stop_now`, `next_item`, `prev_item`,
+   `restart_playlist`, `start_playlist`, `set_repeat`, `get_volume`,
+   `set_volume`, `extend_playlist`, and `raw_status()` (the whole
+   `/api/fppd/status` dict — the poller reads volume / repeat_mode / scheduler
+   / position off it). Each addition is fenced with a
+   `# --- FPP-Control-Mobile: ... ---` comment.
    The `HttpFppAdapter` endpoints are the exact calls FPP master's own Status
    page makes (referenced in `http.py`), smoke-tested on the real Pi via
    `tools/probe_controls.py` (stage 2). `set_repeat` is the one with no clean
