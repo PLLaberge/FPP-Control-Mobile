@@ -1,0 +1,225 @@
+{
+ "MQTT": {
+  "configured": false,
+  "connected": false
+ },
+ "branch": "v9.3",
+ "bridging": false,
+ "channelInputsEnabled": true,
+ "channelOutputsEnabled": true,
+ "current_playlist": {
+  "count": "1",
+  "description": "",
+  "index": "1",
+  "playlist": "A_Evening_Transition",
+  "type": "sequence"
+ },
+ "current_sequence": "House- White-NoSecondStory.fseq",
+ "current_song": "",
+ "dateStr": "Sun Aug 30",
+ "fppd": "running",
+ "host_description": "Main Year-long Controller",
+ "host_name": "MasterFPP",
+ "milliseconds_elapsed": 36200,
+ "mode": 2,
+ "mode_name": "player",
+ "multisync": true,
+ "next_playlist": {
+  "playlist": "A_Evening_Transition",
+  "start_time": "Sun Aug 30 @ 10:00 PM - (Everyday)"
+ },
+ "platform": "Raspberry Pi",
+ "powerBad": false,
+ "repeat_mode": 1,
+ "scheduler": {
+  "currentPlaylist": {
+   "actualEndTime": 1788152400,
+   "actualEndTimeStr": "Sun Aug 30 @ 10:00 PM",
+   "actualStartTime": 1788151857,
+   "actualStartTimeStr": "Sun Aug 30 @ 09:50 PM",
+   "currentTime": 1788152253,
+   "currentTimeStr": "Wed Dec 31 @ 04:00 PM",
+   "playlistName": "A_Evening_Transition",
+   "scheduledEndTime": 1788152400,
+   "scheduledEndTimeStr": "Sun Aug 30 @ 10:00 PM",
+   "scheduledStartTime": 1788150600,
+   "scheduledStartTimeStr": "Sun Aug 30 @ 09:30 PM",
+   "secondsRemaining": 147,
+   "stopType": 0,
+   "stopTypeStr": "Graceful"
+  },
+  "enabled": 1,
+  "nextPlaylist": {
+   "playlistName": "A_Evening_Transition",
+   "scheduledStartTime": 1788152400,
+   "scheduledStartTimeStr": "Sun Aug 30 @ 10:00 PM - (Everyday)"
+  },
+  "status": "playing"
+ },
+ "seconds_elapsed": "36",
+ "seconds_played": "36",
+ "seconds_remaining": "23",
+ "sensors": [
+  {
+   "formatted": "49.7",
+   "label": "CPU: ",
+   "postfix": "",
+   "prefix": "",
+   "value": 49.66,
+   "valueType": "Temperature"
+  },
+  {
+   "formatted": "40.0",
+   "label": "Temp: ",
+   "postfix": "",
+   "prefix": "",
+   "value": 40,
+   "valueType": "Temperature"
+  }
+ ],
+ "status": 1,
+ "status_name": "playing",
+ "time": "Sun Aug 30 21:57:33 PDT 2026",
+ "timeStr": "09:57 PM",
+ "timeStrFull": "09:57:33 PM",
+ "time_elapsed": "00:36",
+ "time_remaining": "00:23",
+ "uptime": "4 days, 21:48",
+ "uptimeDays": 4.015138888888889,
+ "uptimeHours": 0.36333333333333334,
+ "uptimeMinutes": 21.8,
+ "uptimeSeconds": 48,
+ "uptimeStr": "4 days, 0 hours, 21 minutes, 48 seconds",
+ "uptimeTotalSeconds": 346908,
+ "uuid": "M1-1000000026a501ce",
+ "version": "9.3",
+ "volume": 90,
+ "wifi": [],
+ "interfaces": [
+  {
+   "ifindex": 2,
+   "ifname": "eth0",
+   "flags": [
+    "BROADCAST",
+    "MULTICAST",
+    "UP",
+    "LOWER_UP"
+   ],
+   "mtu": 1500,
+   "qdisc": "mq",
+   "operstate": "UP",
+   "group": "default",
+   "txqlen": 1000,
+   "link_type": "ether",
+   "address": "dc:a6:32:1a:bf:10",
+   "broadcast": "ff:ff:ff:ff:ff:ff",
+   "addr_info": [
+    {
+     "family": "inet",
+     "local": "192.168.0.182",
+     "prefixlen": 24,
+     "broadcast": "192.168.0.255",
+     "scope": "global",
+     "label": "eth0",
+     "valid_life_time": 4294967295,
+     "preferred_life_time": 4294967295
+    }
+   ],
+   "config": {
+    "INTERFACE": "eth0",
+    "PROTO": "static",
+    "ADDRESS": "192.168.0.182",
+    "NETMASK": "255.255.255.0",
+    "GATEWAY": "192.168.0.98",
+    "DHCPSERVER": "0",
+    "DHCPOFFSET": "100",
+    "DHCPPOOLSIZE": "50",
+    "ROUTEMETRIC": "0",
+    "IPFORWARDING": "0"
+   }
+  },
+  {
+   "ifindex": 3,
+   "ifname": "wlan0",
+   "flags": [
+    "BROADCAST",
+    "MULTICAST"
+   ],
+   "mtu": 1500,
+   "qdisc": "noop",
+   "operstate": "DOWN",
+   "group": "default",
+   "txqlen": 1000,
+   "link_type": "ether",
+   "address": "dc:a6:32:1a:bf:11",
+   "broadcast": "ff:ff:ff:ff:ff:ff",
+   "addr_info": [],
+   "config": {
+    "INTERFACE": "wlan0",
+    "PROTO": "dhcp",
+    "SSID": "",
+    "PSK": "25115C002405",
+    "HIDDEN": "",
+    "WPA3": "",
+    "BACKUPSSID": "",
+    "BACKUPPSK": "",
+    "BACKUPHIDDEN": "",
+    "BACKUPWPA3": "",
+    "DHCPSERVER": "0",
+    "DHCPOFFSET": "100",
+    "DHCPPOOLSIZE": "50",
+    "ROUTEMETRIC": "0",
+    "IPFORWARDING": "0"
+   }
+  }
+ ],
+ "rebootFlag": 0,
+ "restartFlag": 0,
+ "advancedView": {
+  "HostName": "MasterFPP",
+  "HostDescription": "Main Year-long Controller",
+  "Platform": "Raspberry Pi",
+  "Variant": "Pi 4",
+  "SubPlatform": "Raspberry Pi 4 Model B Rev 1.1",
+  "backgroundColor": "000000",
+  "Mode": "player",
+  "Logo": "Raspberry_Pi_4.png",
+  "Version": "9.3",
+  "Branch": "v9.3",
+  "multisync": true,
+  "OSVersion": "v2025-11",
+  "OSRelease": "Raspbian GNU/Linux 12 (bookworm)",
+  "channelRanges": "0-31,4608-27136",
+  "majorVersion": 9,
+  "minorVersion": 3,
+  "typeId": 13,
+  "uuid": "M1-1000000026a501ce",
+  "capeInfo": {
+   "name": "Pi-OLED",
+   "id": "PIOLED",
+   "version": "1.0"
+  },
+  "Utilization": {
+   "CPU": 13.103448275862064,
+   "Memory": 7.150274123041292,
+   "Uptime": "4 days 11:35",
+   "Disk": {
+    "Media": {
+     "Free": 13454946304,
+     "Total": 31132934144
+    },
+    "Root": {
+     "Free": 13454946304,
+     "Total": 31132934144
+    }
+   }
+  },
+  "Kernel": "6.12.57-v7l+",
+  "LocalGitVersion": "4f915cdec",
+  "RemoteGitVersion": "9f9176e7c",
+  "UpgradeSource": "github.com",
+  "IPs": [
+   "192.168.0.182"
+  ]
+ }
+}
