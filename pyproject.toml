@@ -27,3 +27,9 @@ dependencies = [
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+# The control/settings pages are part of the package, not incidental files
+# next to it — without this they are missing from an installed copy, which
+# shows up as a working laptop and a blank page on the Pi.
+[tool.setuptools.package-data]
+fppctl = ["web/static/*"]

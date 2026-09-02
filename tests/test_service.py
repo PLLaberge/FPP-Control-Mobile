@@ -110,7 +110,9 @@ def test_a_command_fpp_rejects_is_a_502(client, fake):
 
 # ------------------------------------------------------- quick-switch config
 def test_config_starts_empty(client):
-    assert client.get("/api/config").json() == {"buttons": []}
+    body = client.get("/api/config").json()
+    assert body["buttons"] == []
+    assert body["playlists"] == ["Evening Loop", "New Year Countdown"]
 
 
 def test_saving_buttons_validates_playlist_names(client):

@@ -9,11 +9,13 @@ Owner: Paulin Laberge. Runs a Raspberry Pi Christmas / New Year's / (planned)
 Halloween light show on FPP. This plugin is the phone-sized controller he uses
 on a show night instead of FPP's own Player-Mode dashboard.
 
-Status: **design settled 2026-08-27. Stages 1–3 done 2026-08-30.** `fpp/`
-vendored; playback-control writes wired to FPP's own Status-page endpoints and
-verified against the real Pi; FastAPI service built (`src/fppctl/service/`),
-137 tests pass. Next: stage 4, the `control.html` / `settings.html` pages. One
-stretch goal ("play this song next") is deliberately deferred — see "Future".
+Status: **design settled 2026-08-27. Stages 1–4 done (1–3 on 2026-08-30,
+pages on 2026-09-01).** `fpp/` vendored; playback-control writes wired to FPP's
+own Status-page endpoints and verified against the real Pi; FastAPI service +
+`control.html` / `settings.html` built and browser-verified; 157 tests pass.
+Next: stage 6, package as an FPP plugin (stage 5's vote-leader row is already
+in the page). One stretch goal ("play this song next") is deliberately
+deferred — see "Future".
 
 ## What this is
 
@@ -212,7 +214,18 @@ awkward control — flagged for Paulin.
   window): the **quick-switch buttons**. Their whole purpose is speed, so a
   full confirm defeats them, but a bare single tap is too easy to trigger from
   a pocket mid-event. The light arm is the compromise.
-- **No confirm:** Play / Next / Previous / volume — reversible in one tap.
+- **No confirm:** Play / Next / Previous / volume / Extend — reversible in one
+  tap. Restart *does* confirm (it cuts the show) even though the design
+  screenshot grouped it with transport.
+- **Repeat toggle: shown only when MQTT is configured** (Paulin, 2026-09-01).
+  Over plain HTTP `set_repeat` has no clean path — `HttpFppAdapter` fakes it
+  with a re-start of the current item, a brief cut, which is not something to
+  hand a viewer a live switch for. With MQTT the change is seamless
+  (`MqttFppAdapter` publishes `set/playlist/<name>/repeat`). So the control
+  page renders the toggle iff `/api/status` reports `mqtt:true`; otherwise
+  repeat is set only when starting a playlist (the dropdown's checkbox, and
+  per quick-switch button). MQTT install is a post-deploy follow-up (build
+  order step 7).
 
 ### 8. Quick-switch buttons + a tiny config file. The only persistent state.
 
@@ -321,16 +334,28 @@ against `FakeFppAdapter` — no Pi needed.
    `PUT /api/admin/config`, `POST /api/login` `/api/logout`
    `/api/command/{action}` (11 actions via a dispatch table). 137 tests pass.
    `GET /` / `GET /settings` return 503 until stage 4 builds the pages.
-4. **The pages** — `web/static/control.html` (polls `/api/status`, posts
-   commands, renders the quick-switch buttons from `/api/config`) and
-   `settings.html`. Headless-check them the way FPP Voting's `test_vote_page.py`
-   does (every id exists, every URL is a real route).
+4. ~~**The pages**~~ **Done 2026-09-01.** `web/static/control.html` and
+   `settings.html` — vanilla JS, New-FPP-Voting's dark theme, inline-SVG icon
+   sprite (no third-party fetch, no build). Control page polls `/api/status`
+   every 1.5s and applies a command's returned snapshot immediately;
+   destructive buttons (Stop Now / Stop Gracefully / Restart / playlist Start)
+   two-tap confirm, quick-switch buttons light-arm ("Tap again"), Play/Prev/
+   Next fire straight away. Repeat toggle is rendered only when `/api/status`
+   reports `mqtt:true` (Paulin's call 2026-09-01 — see decision 7 note).
+   Login gate overlay when a token is required. `tests/test_pages.py` checks
+   it headless (every id exists, every URL is a real route, the confirm/hidden
+   wiring is present); verified in a real headless Chromium too. 157 tests
+   pass.
 5. **Vote-leader integration** — ~~poller already calls FPP Voting's
-   `/api/leader` with graceful degradation~~ **wired in stage 3**; stage 5 is
-   now just the page showing the line.
+   `/api/leader` with graceful degradation~~ **wired in stage 3**; the control
+   page's "Most votes" row is in `control.html` (shows only when
+   `voting_configured` and a leader exists). Effectively done — nothing left
+   but seeing it against a live voting service.
 6. **Package as a plugin** — the decision-10 file set above.
 7. **Install on the Pi, add to the tunnel, set the admin token.** Needs the
-   real Pi; write `docs/DEPLOY.md` as runnable steps.
+   real Pi; write `docs/DEPLOY.md` as runnable steps. **Bring up MQTT here**
+   (Mosquitto on the Pi) once the plugin is working — Paulin wants that as a
+   follow-up, and it's what un-hides the Repeat toggle.
 
 ---
 

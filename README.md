@@ -17,13 +17,17 @@ handed out as a QR code.
 
 ## Status
 
-Early build. Stages 1–3 done: the FPP adapter (vendored from FPP Voting, plus
-playback-control write methods verified against a real Pi) and the FastAPI
-service — `GET /api/status`, `POST /api/command/{action}`, token→cookie auth,
-and the quick-switch button config. No UI yet (`GET /` returns 503 until
-stage 4). Run it with `FPPCTL_FAKE=1 uvicorn fppctl.service:app` for a Pi-less
-demo. See [`CLAUDE.md`](CLAUDE.md) for the design and [`VENDORED.md`](VENDORED.md)
-for what's shared with FPP Voting.
+Stages 1–4 done: the FPP adapter (vendored from FPP Voting, verified against a
+real Pi), the FastAPI service (`GET /api/status`, `POST /api/command/{action}`,
+token→cookie auth, quick-switch config), and the `control.html` / `settings.html`
+pages. Not yet packaged as an FPP plugin (stage 6) or deployed. Try it:
+
+```
+FPPCTL_FAKE=1 uvicorn fppctl.service:app --port 8001
+```
+
+then open <http://localhost:8001/>. See [`CLAUDE.md`](CLAUDE.md) for the design
+and [`VENDORED.md`](VENDORED.md) for what's shared with FPP Voting.
 
 ## Relationship to FPP Voting
 

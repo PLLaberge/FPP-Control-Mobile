@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070b16">
+<meta name="robots" content="noindex">
+<title>Show Control</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070b16'/%3E%3Cpath d='M12 9l11 7-11 7z' fill='%23f6c96b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg-0:#070b16;
+  --card:rgba(255,255,255,.055);
+  --card-hi:rgba(255,255,255,.09);
+  --stroke:rgba(255,255,255,.10);
+  --stroke-hi:rgba(255,255,255,.20);
+  --text:#f2f5fb;
+  --text-2:#a4b0c9;
+  --text-3:#6f7d99;
+  --accent:#f6c96b;
+  --accent-dim:#c9a153;
+  --green:#5fd8a4;
+  --red:#f0776b;
+  --amber:#f0b45f;
+  --blue:#8ab4ff;
+  --radius:16px;
+  --radius-sm:11px;
+  --shadow:0 8px 32px rgba(0,0,0,.45);
+  --ease:cubic-bezier(.22,.8,.3,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:'Outfit',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  background:var(--bg-0);color:var(--text);font-weight:400;line-height:1.45;
+  min-height:100dvh;overflow-x:hidden;-webkit-font-smoothing:antialiased;
+}
+.bg{position:fixed;inset:0;z-index:-2;background:
+   radial-gradient(1100px 700px at 12% -10%, #1d2a52 0%, transparent 60%),
+   radial-gradient(900px 620px at 100% 0%, #22304f 0%, transparent 55%),
+   linear-gradient(180deg,#080d1b 0%,#0a1022 45%,#070b16 100%);}
+.wrap{max-width:620px;margin:0 auto;padding:0 15px calc(46px + env(safe-area-inset-bottom))}
+
+/* ---------- masthead ---------- */
+.top{display:flex;align-items:center;justify-content:space-between;padding:18px 2px 10px}
+.top h1{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.top .right{display:flex;align-items:center;gap:12px}
+.gear{color:var(--text-3);text-decoration:none;font-size:13px;display:flex;align-items:center;gap:5px}
+.gear:hover{color:var(--text)}
+.livestat{font-size:11.5px;letter-spacing:.02em;color:var(--text-3);font-variant-numeric:tabular-nums}
+.livestat.warn{color:var(--amber)}
+.livestat.ok{color:var(--text-3)}
+
+/* ---------- banner ---------- */
+.banner{display:flex;gap:9px;align-items:flex-start;margin:0 0 14px;padding:11px 14px;
+  border-radius:var(--radius-sm);font-size:13.5px;line-height:1.45;
+  background:color-mix(in srgb,var(--amber) 12%,transparent);
+  border:1px solid color-mix(in srgb,var(--amber) 34%,transparent);color:var(--text-2)}
+.banner b{color:var(--text);font-weight:500}
+.banner[hidden]{display:none}
+
+/* ---------- now playing ---------- */
+.np{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--stroke);
+  border-radius:var(--radius);padding:17px;margin-bottom:14px;backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);box-shadow:var(--shadow)}
+.np::before{content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,color-mix(in srgb,var(--accent) 13%,transparent),transparent 55%)}
+.np-top{display:flex;align-items:center;gap:9px;margin-bottom:9px;position:relative}
+.np-label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:500}
+.np-pl{font-size:11px;letter-spacing:.04em;color:var(--text-3);margin-left:auto;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52%}
+.np-title{font-size:20px;font-weight:600;letter-spacing:-.015em;margin:0 0 3px;position:relative;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np-meta{color:var(--text-2);font-size:13.5px;margin:0 0 14px;position:relative;font-weight:300;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{height:4px;border-radius:4px;background:rgba(255,255,255,.10);overflow:hidden;position:relative}
+.track i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--accent-dim),var(--accent));
+  border-radius:4px;transition:width .9s linear}
+.np-times{display:flex;justify-content:space-between;margin-top:7px;font-size:12px;color:var(--text-3);
+  font-variant-numeric:tabular-nums;position:relative}
+.np-rows{position:relative;margin-top:12px;display:flex;flex-direction:column;gap:5px;
+  font-size:12.5px;color:var(--text-3)}
+.np-rows .r{display:flex;gap:7px}
+.np-rows .r b{color:var(--text-2);font-weight:500}
+.np-rows .r[hidden]{display:none}
+.np-rows .votes b{color:var(--accent)}
+
+/* ---------- sections / buttons ---------- */
+.sec{margin-bottom:14px}
+.sec h2{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--text-3);
+  font-weight:500;margin:0 0 8px 2px}
+.grid{display:grid;gap:8px}
+.grid.g3{grid-template-columns:repeat(3,1fr)}
+.grid.g2{grid-template-columns:repeat(2,1fr)}
+.btn{font:inherit;font-size:14.5px;font-weight:500;color:var(--text);cursor:pointer;
+  background:var(--card);border:1px solid var(--stroke);border-radius:var(--radius-sm);
+  padding:15px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;
+  transition:all .15s var(--ease);text-align:center;line-height:1.2}
+.btn:hover{border-color:var(--stroke-hi);background:var(--card-hi)}
+.btn:active{transform:scale(.975)}
+.btn:disabled{opacity:.38;cursor:not-allowed}
+.btn .ic{width:19px;height:19px;fill:currentColor;flex:0 0 auto}
+.pick .btn .ic,.vol svg{width:18px;height:18px;fill:currentColor}
+.btn.primary{background:color-mix(in srgb,var(--green) 16%,transparent);
+  border-color:color-mix(in srgb,var(--green) 44%,transparent);color:var(--green)}
+.btn.warn{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 34%,transparent)}
+.btn.danger{color:var(--red);border-color:color-mix(in srgb,var(--red) 38%,transparent)}
+.btn.armed{background:color-mix(in srgb,var(--red) 20%,transparent);
+  border-color:var(--red);color:#fff;font-weight:600}
+.btn.armed.warn{background:color-mix(in srgb,var(--amber) 20%,transparent);border-color:var(--amber)}
+.btn[hidden]{display:none}
+
+/* ---------- volume ---------- */
+.vol{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--stroke);
+  border-radius:var(--radius-sm);padding:12px 14px}
+.vol button{flex:0 0 auto;width:38px;height:38px;border-radius:50%;border:1px solid var(--stroke);
+  background:rgba(255,255,255,.04);color:var(--text-2);font-size:15px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:all .15s var(--ease)}
+.vol button:hover{color:var(--text);border-color:var(--stroke-hi)}
+.vol button.muted{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transparent)}
+.vol input[type=range]{flex:1;height:26px;accent-color:var(--accent);background:transparent}
+.vol .num{flex:0 0 auto;min-width:34px;text-align:right;font-variant-numeric:tabular-nums;
+  font-size:14px;color:var(--text-2)}
+
+/* ---------- repeat switch ---------- */
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);
+  border:1px solid var(--stroke);border-radius:var(--radius-sm);padding:13px 14px;font-size:14px}
+.row[hidden]{display:none}
+.sw{position:relative;width:46px;height:26px;flex:0 0 auto;border-radius:100px;cursor:pointer;
+  background:rgba(255,255,255,.12);border:1px solid var(--stroke);transition:background .18s var(--ease)}
+.sw::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
+  background:#fff;transition:transform .18s var(--ease)}
+.sw[aria-pressed="true"]{background:color-mix(in srgb,var(--green) 55%,transparent)}
+.sw[aria-pressed="true"]::after{transform:translateX(20px)}
+
+/* ---------- playlist picker ---------- */
+#plSelect{width:100%;font:inherit;font-size:14px;color:var(--text);padding:12px;
+  background:var(--card);border:1px solid var(--stroke);border-radius:var(--radius-sm);outline:none}
+.startrow{display:flex;gap:10px;align-items:stretch;margin-top:8px}
+.startrow .chk{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--text-3);
+  padding:0 4px;white-space:nowrap}
+.startrow .btn{flex:1;flex-direction:row;padding:13px 10px}
+
+/* row-style buttons: icon beside label, centred */
+#scheduleGrid .btn,.qs .btn,.startrow .btn{flex-direction:row;gap:7px;justify-content:center}
+
+/* ---------- quick switch ---------- */
+.qs{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
+.qs .btn{padding:16px 12px;font-size:15px}
+.qs-empty{font-size:13px;color:var(--text-3);text-align:center;padding:16px;
+  border:1px dashed var(--stroke-hi);border-radius:var(--radius-sm)}
+.qs-empty a{color:var(--accent)}
+
+/* ---------- toast ---------- */
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));
+  transform:translate(-50%,150%);background:rgba(20,29,56,.97);color:var(--text);
+  border:1px solid color-mix(in srgb,var(--accent) 42%,transparent);
+  padding:12px 18px;border-radius:100px;font-size:14px;font-weight:500;z-index:50;
+  box-shadow:0 12px 40px rgba(0,0,0,.6);transition:transform .35s var(--ease);
+  max-width:calc(100vw - 32px);backdrop-filter:blur(12px)}
+.toast.show{transform:translate(-50%,0)}
+.toast.err{border-color:color-mix(in srgb,var(--red) 55%,transparent)}
+
+/* ---------- login gate ---------- */
+.gate{position:fixed;inset:0;z-index:100;background:rgba(7,11,22,.94);backdrop-filter:blur(6px);
+  display:flex;align-items:center;justify-content:center;padding:24px}
+.gate[hidden]{display:none}
+.gate form{width:100%;max-width:340px;background:var(--card);border:1px solid var(--stroke);
+  border-radius:var(--radius);padding:22px;box-shadow:var(--shadow)}
+.gate h2{margin:0 0 4px;font-size:17px}
+.gate p{margin:0 0 14px;font-size:13px;color:var(--text-3)}
+.gate input{width:100%;font:inherit;font-size:16px;color:var(--text);padding:12px;margin-bottom:10px;
+  background:rgba(255,255,255,.04);border:1px solid var(--stroke);border-radius:var(--radius-sm);outline:none}
+.gate input:focus{border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+.gate button{width:100%;font:inherit;font-size:15px;font-weight:600;color:var(--bg-0);cursor:pointer;
+  background:var(--accent);border:0;border-radius:var(--radius-sm);padding:13px}
+.gate .msg{color:var(--red);font-size:13px;margin-top:9px;min-height:1em}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 6h2.2v12H6zm3.8 6L19 6v12z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M15.8 6H18v12h-2.2zM5 6l9.2 6L5 18z"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M12 5V1L6.5 6.5 12 12V8a5 5 0 1 1-5 5H4a8 8 0 1 0 8-8z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.6"/></symbol>
+  <symbol id="i-octagon" viewBox="0 0 24 24"><path d="M8 2.8h8L21.2 8v8L16 21.2H8L2.8 16V8z"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zm12.5-1.3a5 5 0 0 1 0 8.6l-1-1.7a3 3 0 0 0 0-5.2z"/></symbol>
+  <symbol id="i-volx" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zm14.6 0L21 6.4 19.6 5 17 7.6 14.4 5 13 6.4 15.6 9 13 11.6l1.4 1.4L17 10.4l2.6 2.6 1.4-1.4L18.4 9z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></symbol>
+</defs></svg>
+
+<div class="wrap">
+  <div class="top">
+    <h1>Show Control</h1>
+    <div class="right">
+      <span id="liveStat" class="livestat">connecting</span>
+      <a class="gear" href="/settings" id="settingsLink">&#9881; Settings</a>
+    </div>
+  </div>
+
+  <div class="banner" id="banner" hidden><span class="bico">&#9888;</span><span id="bannerMsg"></span></div>
+
+  <div class="np" id="npCard">
+    <div class="np-top">
+      <span class="np-label" id="npLabel">Now playing</span>
+      <span class="np-pl" id="npPlaylist"></span>
+    </div>
+    <p class="np-title" id="npTitle">&mdash;</p>
+    <p class="np-meta" id="npMeta"></p>
+    <div class="track"><i id="npBar" style="width:0"></i></div>
+    <div class="np-times"><span id="npElapsed">0:00</span><span id="npRemaining">-0:00</span></div>
+    <div class="np-rows">
+      <div class="r" id="npNextRow" hidden><span>Next</span><b id="npNext"></b></div>
+      <div class="r votes" id="npVotesRow" hidden><span>Most votes</span><b id="npVotes"></b></div>
+      <div class="r" id="npStartedRow" hidden><span>Started</span><b id="npStarted"></b></div>
+      <div class="r" id="npStopRow" hidden><span>Graceful stop</span><b id="npStop"></b></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>Transport</h2>
+    <div class="grid g3">
+      <button class="btn primary" id="btnPlay"><svg class="ic"><use href="#i-play"/></svg>Play</button>
+      <button class="btn" id="btnPrev"><svg class="ic"><use href="#i-prev"/></svg>Previous</button>
+      <button class="btn" id="btnNext"><svg class="ic"><use href="#i-next"/></svg>Next</button>
+    </div>
+    <div class="grid g3" style="margin-top:8px">
+      <button class="btn warn" id="btnRestart" data-confirm="Restart?"><svg class="ic"><use href="#i-restart"/></svg>Restart</button>
+      <button class="btn warn" id="btnStopGraceful" data-confirm="Confirm?"><svg class="ic"><use href="#i-stop"/></svg>Stop Gracefully</button>
+      <button class="btn danger" id="btnStopNow" data-confirm="Stop now?"><svg class="ic"><use href="#i-octagon"/></svg>Stop Now</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>Volume</h2>
+    <div class="vol">
+      <button id="btnMute" aria-label="Mute"><svg><use href="#i-vol"/></svg></button>
+      <input type="range" id="volSlider" min="0" max="100" step="1" value="70" aria-label="Volume">
+      <span class="num" id="volNum">70</span>
+    </div>
+  </div>
+
+  <div class="row" id="repeatRow" hidden>
+    <span>Repeat playlist</span>
+    <div class="sw" id="repeatSw" role="switch" aria-pressed="false" tabindex="0"></div>
+  </div>
+
+  <div class="sec">
+    <h2>Playlist</h2>
+    <select id="plSelect" aria-label="Choose a playlist"></select>
+    <div class="startrow">
+      <label class="chk"><input type="checkbox" id="plRepeat" checked> repeat</label>
+      <button class="btn" id="btnStartPl" data-confirm="Switch now?"><svg class="ic"><use href="#i-play"/></svg>Start</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>Schedule</h2>
+    <div class="grid g2" id="scheduleGrid">
+      <button class="btn" id="btnExtend5"><svg class="ic"><use href="#i-plus"/></svg>5 min</button>
+      <button class="btn" id="btnExtend15"><svg class="ic"><use href="#i-plus"/></svg>15 min</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>Quick Switch</h2>
+    <div class="qs" id="qsButtons"></div>
+    <div class="qs-empty" id="qsEmpty" hidden>
+      No quick-switch buttons yet. Add some on the <a href="/settings">Settings</a> page.
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="gate" id="loginGate" hidden>
+  <form id="loginForm">
+    <h2>Show Control</h2>
+    <p>Enter the admin token to continue.</p>
+    <input type="password" id="loginToken" autocomplete="current-password" placeholder="Admin token">
+    <button type="submit">Unlock</button>
+    <div class="msg" id="loginMsg"></div>
+  </form>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const setText = (n,t) => { if(n && n.textContent !== t) n.textContent = t; };
+
+const state = { last:null, lastApplied:0, mqtt:false, voting:false,
+                lastVolume:70, polling:null };
+
+/* ---------- fmt ---------- */
+function fmt(s){
+  s = Math.max(0, Math.round(s||0));
+  const m = Math.floor(s/60), r = s%60;
+  return m + ":" + String(r).padStart(2,"0");
+}
+
+/* ---------- api ---------- */
+async function api(path, opts){
+  const res = await fetch(path, Object.assign({headers:{"Content-Type":"application/json"}}, opts||{}));
+  if(res.status === 401){ showGate(true); throw new Error("unauthorized"); }
+  const body = await res.json().catch(() => ({}));
+  if(!res.ok) throw new Error(body.detail || res.statusText);
+  return body;
+}
+
+/* ---------- login gate ---------- */
+function showGate(on){ $("#loginGate").hidden = !on; }
+async function checkAuth(){
+  try{
+    const a = await api("/api/auth");
+    showGate(a.required && !a.authed);
+    return a.authed || !a.required;
+  }catch(e){ return false; }
+}
+$("#loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  setText($("#loginMsg"), "");
+  try{
+    await api("/api/login", {method:"POST", body:JSON.stringify({token:$("#loginToken").value})});
+    showGate(false);
+    await start();
+  }catch(err){ setText($("#loginMsg"), "That token was not accepted."); }
+});
+
+/* ---------- toast ---------- */
+let toastT;
+function toast(msg, isErr){
+  const t = $("#toast");
+  t.textContent = msg;
+  t.className = "toast show" + (isErr ? " err" : "");
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.className = "toast", 2600);
+}
+
+/* ---------- commands ---------- */
+async function cmd(action, body){
+  try{
+    const r = await api("/api/command/" + action,
+                        {method:"POST", body:JSON.stringify(body||{})});
+    if(r.status) apply(r.status);           // fresh snapshot, no need to re-poll
+    return r;
+  }catch(err){
+    toast(err.message || ("Could not " + action), true);
+    throw err;
+  }
+}
+
+/* Two-tap confirm for the destructive buttons. First tap arms and relabels;
+   a second tap within 3s fires; anything else disarms. */
+function armable(btn, run){
+  const original = btn.querySelector(".ic") ? btn.lastChild.textContent : btn.textContent;
+  let armed = false, timer;
+  btn.addEventListener("click", () => {
+    if(armed){ disarm(); run(); return; }
+    armed = true;
+    btn.classList.add("armed");
+    if(btn.querySelector(".ic")) btn.lastChild.textContent = btn.dataset.confirm;
+    else btn.textContent = btn.dataset.confirm;
+    timer = setTimeout(disarm, 3000);
+  });
+  function disarm(){
+    armed = false; clearTimeout(timer); btn.classList.remove("armed");
+    if(btn.querySelector(".ic")) btn.lastChild.textContent = original;
+    else btn.textContent = original;
+  }
+}
+
+/* ---------- wire the buttons ---------- */
+$("#btnPlay").addEventListener("click", () => cmd("play"));
+$("#btnPrev").addEventListener("click", () => cmd("previous"));
+$("#btnNext").addEventListener("click", () => cmd("next"));
+armable($("#btnRestart"),       () => cmd("restart"));
+armable($("#btnStopGraceful"),  () => cmd("stop-gracefully"));
+armable($("#btnStopNow"),       () => cmd("stop-now"));
+armable($("#btnStartPl"),       () => cmd("start-playlist",
+    {name:$("#plSelect").value, repeat:$("#plRepeat").checked}));
+$("#btnExtend5").addEventListener("click",  () => cmd("extend", {minutes:5}));
+$("#btnExtend15").addEventListener("click", () => cmd("extend", {minutes:15}));
+
+/* volume: debounce the slider, remember the pre-mute level for the button */
+let volT;
+$("#volSlider").addEventListener("input", e => {
+  const v = +e.target.value;
+  setText($("#volNum"), v);
+  if(v > 0) state.lastVolume = v;
+  clearTimeout(volT);
+  volT = setTimeout(() => cmd("volume", {level:v}), 220);
+});
+$("#btnMute").addEventListener("click", () => {
+  const cur = +$("#volSlider").value;
+  const target = cur > 0 ? 0 : (state.lastVolume || 70);
+  $("#volSlider").value = target; setText($("#volNum"), target);
+  cmd("volume", {level:target});
+});
+
+/* repeat switch (only shown when MQTT is configured) */
+function toggleRepeat(){
+  const sw = $("#repeatSw");
+  const next = sw.getAttribute("aria-pressed") !== "true";
+  cmd("repeat", {repeat:next});
+}
+$("#repeatSw").addEventListener("click", toggleRepeat);
+$("#repeatSw").addEventListener("keydown", e => {
+  if(e.key === " " || e.key === "Enter"){ e.preventDefault(); toggleRepeat(); }
+});
+
+/* ---------- quick switch ---------- */
+function renderQuickSwitch(buttons){
+  const box = $("#qsButtons");
+  $("#qsEmpty").hidden = buttons.length > 0;
+  if(box._sig === JSON.stringify(buttons)) return;
+  box._sig = JSON.stringify(buttons);
+  box.innerHTML = "";
+  buttons.forEach((b, i) => {
+    const el = document.createElement("button");
+    el.className = "btn";
+    el.textContent = b.label;
+    let armed = false, t;
+    el.addEventListener("click", () => {
+      if(armed){ armed = false; clearTimeout(t); el.classList.remove("armed"); el.textContent = b.label;
+                 cmd("quick-switch", {index:i}); return; }
+      armed = true; el.classList.add("armed"); el.textContent = "Tap again → " + b.label;
+      t = setTimeout(() => { armed = false; el.classList.remove("armed"); el.textContent = b.label; }, 3000);
+    });
+    box.appendChild(el);
+  });
+}
+
+/* ---------- render a snapshot ---------- */
+function apply(snap){
+  state.last = snap;
+  state.lastApplied = Date.now();
+  state.mqtt = !!snap.mqtt;
+  state.voting = !!snap.voting_configured;
+
+  const playing = snap.status === "playing";
+  const reachable = snap.fpp_reachable;
+
+  // banner
+  let msg = "";
+  if(!reachable) msg = "Can't reach FPP. The show keeps playing; this page is blind until it's back.";
+  else if(snap.status === "idle") msg = "";
+  $("#banner").hidden = !msg;
+  setText($("#bannerMsg"), msg);
+
+  // now playing
+  setText($("#npLabel"), playing ? "Now playing" : (reachable ? "Stopped" : "No signal"));
+  setText($("#npPlaylist"), snap.playlist || "");
+  setText($("#npTitle"), playing ? (snap.title || snap.sequence || "—")
+                                 : (reachable ? "Nothing playing" : "—"));
+  setText($("#npMeta"), playing ? (snap.artist || snap.sequence || "") : "");
+  const total = snap.seconds_total || 0, elapsed = snap.seconds_elapsed || 0;
+  $("#npBar").style.width = (total ? Math.min(100, elapsed/total*100) : 0) + "%";
+  setText($("#npElapsed"), fmt(elapsed));
+  setText($("#npRemaining"), "-" + fmt(snap.seconds_remaining || 0));
+
+  showRow("npNextRow", "npNext", playing && snap.next_sequence, snap.next_sequence);
+  const lead = snap.leader;
+  showRow("npVotesRow", "npVotes", state.voting && lead,
+          lead ? (lead.title + "  ·  " + lead.votes) : "");
+  showRow("npStartedRow", "npStarted", snap.started_at, snap.started_at);
+  showRow("npStopRow", "npStop", snap.graceful_stop_at, snap.graceful_stop_at);
+
+  // transport availability
+  $("#btnPlay").disabled = !reachable || playing;
+  for(const id of ["btnPrev","btnNext","btnRestart","btnStopGraceful","btnStopNow"])
+    $("#" + id).disabled = !reachable || !playing;
+
+  // volume (don't fight the user mid-drag)
+  if(document.activeElement !== $("#volSlider") && snap.volume != null){
+    $("#volSlider").value = snap.volume;
+    setText($("#volNum"), snap.volume);
+    if(snap.volume > 0) state.lastVolume = snap.volume;
+  }
+  const muted = (snap.volume || 0) === 0;
+  $("#btnMute").classList.toggle("muted", muted);
+  $("#btnMute").querySelector("use").setAttribute("href", muted ? "#i-volx" : "#i-vol");
+
+  // repeat switch — MQTT only
+  $("#repeatRow").hidden = !state.mqtt;
+  $("#repeatSw").setAttribute("aria-pressed", snap.repeat ? "true" : "false");
+
+  // playlist select
+  renderPlaylists(snap.playlists || [], snap.playlist);
+
+  paintLiveStat();
+}
+function showRow(rowId, valId, cond, val){
+  $("#" + rowId).hidden = !cond;
+  if(cond) setText($("#" + valId), String(val));
+}
+function renderPlaylists(list, current){
+  const sel = $("#plSelect");
+  const sig = list.join("");
+  if(sel._sig !== sig){
+    sel._sig = sig;
+    sel.innerHTML = "";
+    list.forEach(name => {
+      const o = document.createElement("option");
+      o.value = name; o.textContent = name;
+      sel.appendChild(o);
+    });
+  }
+  if(current && document.activeElement !== sel && list.includes(current)) sel.value = current;
+}
+
+function paintLiveStat(){
+  const box = $("#liveStat");
+  if(!state.lastApplied){ box.className = "livestat"; setText(box, "connecting"); return; }
+  const age = Math.round((Date.now() - state.lastApplied)/1000);
+  const stale = age > 8 || (state.last && !state.last.fpp_reachable);
+  box.className = "livestat " + (stale ? "warn" : "ok");
+  setText(box, stale ? "reconnecting" : ("updated " + (age < 2 ? "now" : age + "s ago")));
+}
+setInterval(paintLiveStat, 1000);
+
+/* ---------- polling ---------- */
+async function refresh(){
+  try{ apply(await api("/api/status")); }
+  catch(e){ if(e.message !== "unauthorized") paintLiveStat(); }
+}
+async function loadConfig(){
+  try{ renderQuickSwitch((await api("/api/config")).buttons || []); }
+  catch(e){ /* stays empty */ }
+}
+
+async function start(){
+  if(!(await checkAuth())) return;
+  await Promise.all([refresh(), loadConfig()]);
+  clearInterval(state.polling);
+  state.polling = setInterval(refresh, 1500);
+  setInterval(loadConfig, 15000);
+  console.info("fppctl: control page ready");
+}
+start();
+</script>
+</body>
+</html>

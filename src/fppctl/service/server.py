@@ -140,6 +140,10 @@ def create_app(config: Config | None = None, *, adapter=None) -> FastAPI:
     def status(_: None = Depends(require_auth)):
         data = poller.get().to_dict()
         data["voting_configured"] = bool(config.voting_url)
+        # The page shows the live Repeat toggle only when MQTT is set — over
+        # plain HTTP a repeat change costs a brief restart of the current
+        # item, which is not something to hand a viewer a switch for.
+        data["mqtt"] = bool(config.mqtt_host)
         return data
 
     @app.get("/api/health")
@@ -149,11 +153,20 @@ def create_app(config: Config | None = None, *, adapter=None) -> FastAPI:
         return {"ok": snap.fpp_reachable, "fpp_reachable": snap.fpp_reachable,
                 "fpp_version": snap.fpp_version, "status": snap.status,
                 "playlist": snap.playlist, "error": snap.error,
-                "voting_configured": bool(config.voting_url)}
+                "voting_configured": bool(config.voting_url),
+                "mqtt": bool(config.mqtt_host)}
 
     @app.get("/api/config")
     def get_config(_: None = Depends(require_auth)):
-        return {"buttons": appconfig.load(config.config_path)}
+        """Buttons plus the playlist names, so the settings page can fill its
+        dropdowns without a second call. Playlists degrade to [] if FPP is
+        down — the page keeps whatever it last had."""
+        try:
+            playlists = adapter.list_playlists()
+        except FppError:
+            playlists = []
+        return {"buttons": appconfig.load(config.config_path),
+                "playlists": playlists}
 
     @app.put("/api/admin/config")
     def put_config(body: dict = Body(...), _: None = Depends(require_auth)):

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070b16">
+<meta name="robots" content="noindex">
+<title>Quick-Switch Settings</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070b16'/%3E%3Cpath d='M12 9l11 7-11 7z' fill='%23f6c96b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg-0:#070b16;--card:rgba(255,255,255,.055);--card-hi:rgba(255,255,255,.09);
+  --stroke:rgba(255,255,255,.10);--stroke-hi:rgba(255,255,255,.20);
+  --text:#f2f5fb;--text-2:#a4b0c9;--text-3:#6f7d99;--accent:#f6c96b;--red:#f0776b;--green:#5fd8a4;
+  --radius:16px;--radius-sm:11px;--shadow:0 8px 32px rgba(0,0,0,.45);--ease:cubic-bezier(.22,.8,.3,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:'Outfit',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  background:var(--bg-0);color:var(--text);min-height:100dvh;line-height:1.45;-webkit-font-smoothing:antialiased}
+.bg{position:fixed;inset:0;z-index:-2;background:
+  radial-gradient(1100px 700px at 12% -10%,#1d2a52 0,transparent 60%),
+  linear-gradient(180deg,#080d1b 0,#0a1022 45%,#070b16 100%)}
+.wrap{max-width:620px;margin:0 auto;padding:0 15px calc(46px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;padding:18px 2px 12px}
+.top h1{margin:0;font-size:18px;font-weight:600}
+.top a{color:var(--text-3);text-decoration:none;font-size:13px}
+.top a:hover{color:var(--text)}
+.intro{font-size:13px;color:var(--text-3);margin:0 2px 16px;line-height:1.6}
+.srow{display:grid;grid-template-columns:1fr auto;gap:8px;background:var(--card);border:1px solid var(--stroke);
+  border-radius:var(--radius-sm);padding:12px;margin-bottom:9px}
+.srow input[type=text]{grid-column:1/2;font:inherit;font-size:14px;color:var(--text);padding:10px;
+  background:rgba(255,255,255,.04);border:1px solid var(--stroke);border-radius:9px;outline:none}
+.srow input[type=text]:focus{border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+.srow select{grid-column:1/2;font:inherit;font-size:14px;color:var(--text);padding:10px;
+  background:rgba(255,255,255,.04);border:1px solid var(--stroke);border-radius:9px;outline:none}
+.srow .side{grid-column:2/3;grid-row:1/3;display:flex;flex-direction:column;align-items:center;
+  justify-content:space-between;gap:8px;padding-left:4px}
+.srow label{font-size:12px;color:var(--text-3);display:flex;align-items:center;gap:5px}
+.srow .rm{width:34px;height:34px;border-radius:50%;border:1px solid color-mix(in srgb,var(--red) 35%,transparent);
+  background:rgba(255,255,255,.03);color:var(--red);font-size:16px;cursor:pointer}
+.srow .rm:hover{background:color-mix(in srgb,var(--red) 12%,transparent)}
+.actions{display:flex;gap:9px;margin-top:6px}
+.btn{font:inherit;font-size:14.5px;font-weight:500;cursor:pointer;border-radius:var(--radius-sm);
+  padding:13px 16px;border:1px solid var(--stroke);background:var(--card);color:var(--text);transition:all .15s var(--ease)}
+.btn:hover{border-color:var(--stroke-hi);background:var(--card-hi)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.save{flex:1;background:var(--accent);color:var(--bg-0);border:0;font-weight:600}
+.msg{margin-top:12px;font-size:13.5px;min-height:1.2em}
+.msg.err{color:var(--red)}
+.msg.ok{color:var(--green)}
+.gate{position:fixed;inset:0;z-index:100;background:rgba(7,11,22,.94);backdrop-filter:blur(6px);
+  display:flex;align-items:center;justify-content:center;padding:24px}
+.gate[hidden]{display:none}
+.gate form{width:100%;max-width:340px;background:var(--card);border:1px solid var(--stroke);
+  border-radius:var(--radius);padding:22px;box-shadow:var(--shadow)}
+.gate h2{margin:0 0 4px;font-size:17px}
+.gate p{margin:0 0 14px;font-size:13px;color:var(--text-3)}
+.gate input{width:100%;font:inherit;font-size:16px;color:var(--text);padding:12px;margin-bottom:10px;
+  background:rgba(255,255,255,.04);border:1px solid var(--stroke);border-radius:var(--radius-sm);outline:none}
+.gate button{width:100%;font:inherit;font-size:15px;font-weight:600;color:var(--bg-0);cursor:pointer;
+  background:var(--accent);border:0;border-radius:var(--radius-sm);padding:13px}
+.gate .msg{color:var(--red)}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="wrap">
+  <div class="top">
+    <h1>Quick-Switch Buttons</h1>
+    <a href="/" id="backLink">&larr; Control</a>
+  </div>
+  <p class="intro">One-tap shortcuts to jump straight to a playlist &mdash; for events where the
+    playlist changes on a schedule and you need to switch from your phone. A button&rsquo;s
+    playlist must be one FPP currently knows.</p>
+
+  <div id="rows"></div>
+
+  <div class="actions">
+    <button class="btn" id="addBtn">+ Add button</button>
+    <button class="btn save" id="saveBtn">Save</button>
+  </div>
+  <div class="msg" id="msg"></div>
+</div>
+
+<div class="gate" id="loginGate" hidden>
+  <form id="loginForm">
+    <h2>Settings</h2>
+    <p>Enter the admin token to continue.</p>
+    <input type="password" id="loginToken" autocomplete="current-password" placeholder="Admin token">
+    <button type="submit">Unlock</button>
+    <div class="msg" id="loginMsg"></div>
+  </form>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const MAX = 12;
+let PLAYLISTS = [];
+
+async function api(path, opts){
+  const res = await fetch(path, Object.assign({headers:{"Content-Type":"application/json"}}, opts||{}));
+  if(res.status === 401){ $("#loginGate").hidden = false; throw new Error("unauthorized"); }
+  const body = await res.json().catch(() => ({}));
+  if(!res.ok) throw new Error(body.detail || res.statusText);
+  return body;
+}
+
+$("#loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  setMsg("#loginMsg", "");
+  try{
+    await api("/api/login", {method:"POST", body:JSON.stringify({token:$("#loginToken").value})});
+    $("#loginGate").hidden = true;
+    start();
+  }catch(err){ setMsg("#loginMsg", "That token was not accepted.", "err"); }
+});
+
+function setMsg(sel, text, cls){
+  const m = $(sel);
+  m.textContent = text;
+  m.className = "msg" + (cls ? " " + cls : "");
+}
+
+function addRow(data){
+  data = data || {label:"", playlist:PLAYLISTS[0] || "", repeat:true};
+  const row = document.createElement("div");
+  row.className = "srow";
+  const opts = PLAYLISTS.map(p =>
+    `<option value="${p.replace(/"/g,"&quot;")}"${p===data.playlist?" selected":""}>${p}</option>`).join("");
+  row.innerHTML =
+    `<input type="text" class="f-label" maxlength="40" placeholder="Button label" value="${(data.label||"").replace(/"/g,"&quot;")}">
+     <select class="f-playlist">${opts}</select>
+     <div class="side">
+       <button type="button" class="rm" aria-label="Remove">&times;</button>
+       <label><input type="checkbox" class="f-repeat"${data.repeat?" checked":""}> repeat</label>
+     </div>`;
+  row.querySelector(".rm").addEventListener("click", () => { row.remove(); refreshAddState(); });
+  $("#rows").appendChild(row);
+  refreshAddState();
+}
+
+function refreshAddState(){
+  $("#addBtn").disabled = $("#rows").children.length >= MAX;
+}
+
+function collect(){
+  return [...$("#rows").children].map(r => ({
+    label:    r.querySelector(".f-label").value.trim(),
+    playlist: r.querySelector(".f-playlist").value,
+    repeat:   r.querySelector(".f-repeat").checked,
+  }));
+}
+
+$("#addBtn").addEventListener("click", () => addRow());
+$("#saveBtn").addEventListener("click", async () => {
+  setMsg("#msg", "Saving…");
+  try{
+    const r = await api("/api/admin/config",
+                        {method:"PUT", body:JSON.stringify({buttons:collect()})});
+    $("#rows").innerHTML = "";
+    (r.buttons || []).forEach(addRow);
+    if(!r.buttons.length) refreshAddState();
+    setMsg("#msg", "Saved.", "ok");
+  }catch(err){
+    setMsg("#msg", err.message || "Could not save.", "err");
+  }
+});
+
+async function start(){
+  try{
+    const cfg = await api("/api/config");
+    PLAYLISTS = cfg.playlists || [];
+    $("#rows").innerHTML = "";
+    (cfg.buttons || []).forEach(addRow);
+    if(!(cfg.buttons || []).length) addRow();
+    if(!PLAYLISTS.length)
+      setMsg("#msg", "FPP is unreachable — playlist list unavailable. Try again once it's back.", "err");
+    console.info("fppctl: settings page ready");
+  }catch(e){ /* gate is up */ }
+}
+
+(async () => {
+  try{
+    const a = await api("/api/auth");
+    if(a.required && !a.authed){ $("#loginGate").hidden = false; return; }
+  }catch(e){}
+  start();
+})();
+</script>
+</body>
+</html>
