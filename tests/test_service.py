@@ -111,6 +111,9 @@ def test_start_playlist_command_stops_the_running_one_first(client, fake):
     # a stop was issued before the start (some FPP setups need it)
     order = [c[0] for c in fake.control_calls]
     assert order.index("stop_now") < order.index("start_playlist")
+    # and the start is schedule-protected so FPP's scheduler won't yank it back
+    started = next(c for c in fake.control_calls if c[0] == "start_playlist")
+    assert started[3] is True
     assert client.post("/api/command/start-playlist", json={}).status_code == 400
 
 

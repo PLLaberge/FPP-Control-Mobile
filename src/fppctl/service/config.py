@@ -78,6 +78,11 @@ class Config:
     # set this to 0.
     switch_gap_seconds: float = 0.4
 
+    # Start manually-chosen playlists "schedule protected" — FPP's scheduler
+    # won't steamroll them at the next scheduled item. This is the point of a
+    # controller during an event; flip it off if you want the schedule to win.
+    schedule_protected: bool = True
+
     # Run against FakeFppAdapter — a whole show on a laptop, no Pi.
     fake_fpp: bool = False
 
@@ -100,6 +105,7 @@ class Config:
             status_ttl_seconds=_float("FPPCTL_STATUS_TTL", 1.0),
             playlists_ttl_seconds=_float("FPPCTL_PLAYLISTS_TTL", 30.0),
             switch_gap_seconds=_float("FPPCTL_SWITCH_GAP", 0.4),
+            schedule_protected=_bool("FPPCTL_SCHEDULE_PROTECTED", True),
             fpp_timeout=_float("FPPCTL_FPP_TIMEOUT", 3.0),
             voting_timeout=_float("FPPCTL_VOTING_TIMEOUT", 1.5),
             fake_fpp=_bool("FPPCTL_FAKE", False),

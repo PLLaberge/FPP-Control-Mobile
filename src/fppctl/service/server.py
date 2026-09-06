@@ -205,7 +205,8 @@ def create_app(config: Config | None = None, *, adapter=None) -> FastAPI:
             adapter.stop_now()
             if config.switch_gap_seconds > 0:
                 time.sleep(config.switch_gap_seconds)
-        adapter.start_playlist(name, repeat=repeat)
+        adapter.start_playlist(name, repeat=repeat,
+                               schedule_protected=config.schedule_protected)
 
     @app.post("/api/command/{action}")
     def command(action: str, body: dict = Body(default={}),

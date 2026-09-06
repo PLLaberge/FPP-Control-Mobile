@@ -321,13 +321,17 @@ class HttpFppAdapter:
         if not status.playlist_name:
             raise FppError("nothing is playing to restart")
         self._command("Start Playlist At Item", status.playlist_name, 1,
-                      "true", "false", "false")
+                      "true", "false", "true")           # schedule-protected
 
-    def start_playlist(self, name: str, *, repeat: bool = True) -> None:
+    def start_playlist(self, name: str, *, repeat: bool = True,
+                       schedule_protected: bool = True) -> None:
         # args per PlaylistCommands.cpp: name, repeat, ifNotRunning,
-        # scheduleProtected. Matches www/js/fpp.js PlayPlaylist().
+        # scheduleProtected. Matches www/js/fpp.js PlayPlaylist(). The 4th arg
+        # keeps FPP's scheduler from overriding a manual choice at the next
+        # scheduled item — the "reverts to the scheduled playlist" bug Paulin
+        # hit 2026-09-05.
         self._command("Start Playlist", name, "true" if repeat else "false",
-                      "false", "false")
+                      "false", "true" if schedule_protected else "false")
 
     def set_repeat(self, repeat: bool) -> None:
         """Toggle looping on the *already running* playlist.
@@ -349,7 +353,7 @@ class HttpFppAdapter:
         except (TypeError, ValueError):
             item = 1
         self._command("Start Playlist At Item", name,
-                      item, "true" if repeat else "false", "false", "false")
+                      item, "true" if repeat else "false", "false", "true")
 
     def get_volume(self) -> int:
         payload = self._get("/api/system/volume")

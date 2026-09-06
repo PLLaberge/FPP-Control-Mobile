@@ -50,7 +50,12 @@ sed \
   "${PLUGIN_DIR}/deploy/fppctl.service.template" > /etc/systemd/system/fppctl.service
 
 systemctl daemon-reload
-systemctl enable --now fppctl
+systemctl enable fppctl
+# restart, not `enable --now` — on an *update* the service is already running,
+# and `enable --now` would leave the old code running until the next reboot
+# (the sister plugin has the same latent bug). A restart here is a ~1s blip
+# and picks up new code every time.
+systemctl restart fppctl
 
 echo "FPP Control Mobile installed. Service: systemctl status fppctl"
 echo "Local URL: http://localhost:${PORT}/"

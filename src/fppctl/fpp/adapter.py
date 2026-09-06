@@ -135,8 +135,10 @@ class FppAdapter(Protocol):
         """Start the current playlist again from item 1."""
         ...
 
-    def start_playlist(self, name: str, *, repeat: bool = True) -> None:
-        """Start a named playlist, optionally looping."""
+    def start_playlist(self, name: str, *, repeat: bool = True,
+                       schedule_protected: bool = True) -> None:
+        """Start a named playlist. `schedule_protected` asks FPP's scheduler
+        not to override this manual choice at the next scheduled item."""
         ...
 
     def set_repeat(self, repeat: bool) -> None:
