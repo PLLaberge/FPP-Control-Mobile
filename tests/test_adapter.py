@@ -150,6 +150,7 @@ def test_version_is_reported(adapter):
 # get_status() reports; and the HTTP adapter hits the exact FPP paths.
 def test_every_control_call_is_accepted(adapter):
     adapter.play()
+    adapter.pause()
     adapter.next_item()
     adapter.prev_item()
     adapter.restart_playlist()
@@ -169,7 +170,8 @@ def test_control_calls_raise_when_fpp_is_unreachable():
     fake = from_catalog(SHOW)
     fake.start_at_item("Christmas 2025", 1)
     fake.go_offline()
-    for call in (fake.play, fake.stop_now, fake.stop_gracefully, fake.next_item,
+    for call in (fake.play, fake.pause, fake.stop_now, fake.stop_gracefully,
+                 fake.next_item,
                  fake.prev_item, fake.restart_playlist, fake.get_volume,
                  lambda: fake.set_volume(30),
                  lambda: fake.start_playlist("Christmas 2025"),
@@ -194,6 +196,8 @@ def test_http_control_calls_hit_fpps_own_endpoints():
 
     a.play()
     assert ("GET", "/api/playlists/resume", "") == seen[-1]
+    a.pause()
+    assert ("GET", "/api/playlists/pause", "") == seen[-1]
     a.stop_now()
     assert ("GET", "/api/playlists/stop", "") == seen[-1]
     a.stop_gracefully()

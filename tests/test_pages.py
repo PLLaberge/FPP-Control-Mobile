@@ -91,10 +91,10 @@ def test_no_request_either_page_makes_can_404(client):
 
 def test_the_status_payload_carries_what_the_control_page_renders(client):
     s = client.get("/api/status").json()
-    for field in ("status", "fpp_reachable", "playlist", "title", "sequence",
-                  "seconds_elapsed", "seconds_remaining", "seconds_total",
-                  "next_sequence", "volume", "repeat", "started_at",
-                  "graceful_stop_at", "leader", "playlists",
+    for field in ("status", "paused", "fpp_reachable", "playlist", "title",
+                  "sequence", "seconds_elapsed", "seconds_remaining",
+                  "seconds_total", "next_sequence", "volume", "repeat",
+                  "started_at", "graceful_stop_at", "leader", "playlists",
                   "voting_configured", "mqtt"):
         assert field in s, f"control.html renders {field} but /api/status omits it"
 
@@ -117,14 +117,29 @@ def test_the_repeat_toggle_is_gated_on_mqtt():
 
 
 def test_destructive_buttons_need_a_second_tap():
-    """Decision 7: Stop Now, Stop Gracefully and the playlist switch confirm;
-    Play / Prev / Next do not."""
+    """Decision 7: Stop Now, Stop Gracefully, Restart and the playlist switch
+    confirm; Play/Pause, Prev, Next do not."""
     for bid in ("btnStopNow", "btnStopGraceful", "btnRestart", "btnStartPl"):
         assert re.search(rf'id="{bid}"[^>]*data-confirm=', CONTROL), f"{bid} has no confirm"
         assert f'armable($("#{bid}")' in CONTROL_JS
-    # the cheap ones fire straight away
-    assert '$("#btnPlay").addEventListener("click", () => cmd("play"))' in CONTROL_JS
-    assert "armable($(\"#btnPlay\")" not in CONTROL_JS
+    assert 'armable($("#btnPlay")' not in CONTROL_JS
+    assert '$("#btnPrev").addEventListener("click", () => cmd("previous"))' in CONTROL_JS
+
+
+def test_transport_play_is_a_play_pause_toggle():
+    """Paulin, 2026-09-05: the Transport Play button pauses a running show and
+    resumes a paused one — starting a stopped show is the Playlist Start
+    button's job."""
+    assert 'cmd(state.last && state.last.paused ? "play" : "pause")' in CONTROL_JS
+    assert "#i-pause" in CONTROL and "#i-play" in CONTROL
+    assert "snap.paused" in CONTROL_JS
+
+
+def test_the_playlist_select_is_not_yanked_back_after_the_viewer_picks_one():
+    """It reset to whatever was playing on the next 1.5s poll, so a switch
+    looked like it did nothing (Paulin, 2026-09-05)."""
+    assert 'sel.dataset.userPicked' in CONTROL_JS
+    assert 'delete $("#plSelect").dataset.userPicked' in CONTROL_JS
 
 
 def test_quick_switch_buttons_light_arm_before_firing():

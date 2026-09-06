@@ -37,10 +37,11 @@ def state_dir(tmp_path):
 
 @pytest.fixture
 def config(state_dir):
-    # status_ttl 0 so every test read is fresh — no waiting on a cache.
+    # status_ttl 0 so every test read is fresh; switch_gap 0 so playlist
+    # switches don't sleep.
     return Config(config_path=state_dir / "config.json",
                   secret_path=state_dir / "secret",
-                  status_ttl_seconds=0.0)
+                  status_ttl_seconds=0.0, switch_gap_seconds=0.0)
 
 
 @pytest.fixture
@@ -53,7 +54,7 @@ def auth_config(state_dir):
     return Config(admin_token="s3kret",
                   config_path=state_dir / "config.json",
                   secret_path=state_dir / "secret",
-                  status_ttl_seconds=0.0)
+                  status_ttl_seconds=0.0, switch_gap_seconds=0.0)
 
 
 @pytest.fixture

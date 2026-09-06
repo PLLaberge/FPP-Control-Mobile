@@ -107,7 +107,12 @@ class FppAdapter(Protocol):
     # publish.
 
     def play(self) -> None:
-        """Resume or begin playback of whatever playlist is loaded."""
+        """Resume a paused playlist."""
+        ...
+
+    def pause(self) -> None:
+        """Pause the running playlist (a resumable stop). The control page's
+        Transport button toggles between this and play()."""
         ...
 
     def stop_gracefully(self) -> None:

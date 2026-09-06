@@ -73,6 +73,11 @@ class Config:
     fpp_timeout: float = 3.0
     voting_timeout: float = 1.5
 
+    # Gap between the stop and the start when switching playlists (some FPP
+    # setups won't swap one running playlist for another without it). Tests
+    # set this to 0.
+    switch_gap_seconds: float = 0.4
+
     # Run against FakeFppAdapter — a whole show on a laptop, no Pi.
     fake_fpp: bool = False
 
@@ -94,6 +99,7 @@ class Config:
             secret_path=Path(os.environ.get("FPPCTL_SECRET", state / "secret")),
             status_ttl_seconds=_float("FPPCTL_STATUS_TTL", 1.0),
             playlists_ttl_seconds=_float("FPPCTL_PLAYLISTS_TTL", 30.0),
+            switch_gap_seconds=_float("FPPCTL_SWITCH_GAP", 0.4),
             fpp_timeout=_float("FPPCTL_FPP_TIMEOUT", 3.0),
             voting_timeout=_float("FPPCTL_VOTING_TIMEOUT", 1.5),
             fake_fpp=_bool("FPPCTL_FAKE", False),

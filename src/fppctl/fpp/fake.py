@@ -39,6 +39,7 @@ class FakeFppAdapter:
         # --- FPP-Control-Mobile: playback-control state --------------------
         self.repeat = True
         self.volume = 70
+        self.paused = False
         self.control_calls: list[tuple] = []   # ("stop_now",), ("extend", 5), ...
         self.schedule_extended_by = 0          # minutes, summed
 
@@ -161,19 +162,28 @@ class FakeFppAdapter:
     def play(self) -> None:
         self._require_online()
         self.control_calls.append(("play",))
+        self.paused = False
         if self._entries():
             self.status = STATUS_PLAYING
+
+    def pause(self) -> None:
+        self._require_online()
+        self.control_calls.append(("pause",))
+        if self.status == STATUS_PLAYING:
+            self.paused = True
 
     def stop_gracefully(self) -> None:
         self._require_online()
         self.control_calls.append(("stop_gracefully",))
         self.status = STATUS_IDLE
+        self.paused = False
         self.elapsed = 0.0
 
     def stop_now(self) -> None:
         self._require_online()
         self.control_calls.append(("stop_now",))
         self.status = STATUS_IDLE
+        self.paused = False
         self.elapsed = 0.0
 
     def next_item(self) -> None:
@@ -236,9 +246,13 @@ class FakeFppAdapter:
         entries = self._entries()
         playing = self.status == STATUS_PLAYING and self.current_entry() is not None
         base = self.get_status()
+        # FPP reports a pause as status 4 / "paused" while the playlist stays
+        # current — parse_status maps that back to "playing" on purpose, so
+        # the controller's `paused` flag comes off status_name here.
         return {
-            "status": 1 if playing else 0,
-            "status_name": "playing" if playing else "idle",
+            "status": 4 if (playing and self.paused) else (1 if playing else 0),
+            "status_name": ("paused" if (playing and self.paused)
+                            else ("playing" if playing else "idle")),
             "current_playlist": {
                 "playlist": self.playlist_name or "",
                 "index": str(self.position + 1) if entries else "0",

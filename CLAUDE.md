@@ -214,9 +214,17 @@ awkward control — flagged for Paulin.
   window): the **quick-switch buttons**. Their whole purpose is speed, so a
   full confirm defeats them, but a bare single tap is too easy to trigger from
   a pocket mid-event. The light arm is the compromise.
-- **No confirm:** Play / Next / Previous / volume / Extend — reversible in one
-  tap. Restart *does* confirm (it cuts the show) even though the design
+- **No confirm:** Play/Pause / Next / Previous / volume / Extend — reversible
+  in one tap. Restart *does* confirm (it cuts the show) even though the design
   screenshot grouped it with transport.
+- **Transport Play is a Play/Pause toggle** (Paulin, 2026-09-05, from Pi
+  feedback — a Play button that does nothing 90% of the time is confusing).
+  It pauses a running show and resumes a paused one (`pause` / `play` →
+  `/api/playlists/{pause,resume}`); it is *disabled* when the show is fully
+  stopped. Starting a stopped playlist is the **Playlist "Start"** button's
+  job. A pause keeps `status == "playing"` (parse_status maps FPP's status 4
+  that way); the controller's `paused` flag comes off `status_name` in
+  `raw_status()`.
 - **Repeat toggle: shown only when MQTT is configured** (Paulin, 2026-09-01).
   Over plain HTTP `set_repeat` has no clean path — `HttpFppAdapter` fakes it
   with a re-start of the current item, a brief cut, which is not something to
@@ -248,6 +256,12 @@ one-tap shortcuts for exactly the playlists that night uses.
 - **The Settings screen validates** each button's target against
   `list_playlists()` at save time, so a typo'd or deleted playlist name is
   caught then, not on a live tap during an event.
+- **A quick-switch (and the Playlist "Start" button) stops the running
+  playlist first**, then starts the new one, with a `switch_gap_seconds`
+  (0.4s, `FPPCTL_SWITCH_GAP`) pause between. FPP's "Start Playlist" is
+  *documented* to replace a running playlist, but Paulin's 2026-09-05 Pi test
+  showed his setup wouldn't swap cleanly without the stop — and switching is
+  the plugin's whole point, so it pays the gap. `server._switch_playlist`.
 
 ### 9. Look: lift FPP Voting's theme wholesale.
 

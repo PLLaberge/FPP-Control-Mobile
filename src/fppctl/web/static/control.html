@@ -188,6 +188,7 @@ body{
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
   <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 6h2.2v12H6zm3.8 6L19 6v12z"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M15.8 6H18v12h-2.2zM5 6l9.2 6L5 18z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></symbol>
   <symbol id="i-restart" viewBox="0 0 24 24"><path d="M12 5V1L6.5 6.5 12 12V8a5 5 0 1 1-5 5H4a8 8 0 1 0 8-8z"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.6"/></symbol>
   <symbol id="i-octagon" viewBox="0 0 24 24"><path d="M8 2.8h8L21.2 8v8L16 21.2H8L2.8 16V8z"/></symbol>
@@ -227,7 +228,7 @@ body{
   <div class="sec">
     <h2>Transport</h2>
     <div class="grid g3">
-      <button class="btn primary" id="btnPlay"><svg class="ic"><use href="#i-play"/></svg>Play</button>
+      <button class="btn primary" id="btnPlay"><svg class="ic"><use href="#i-play"/></svg><span id="playLabel">Play</span></button>
       <button class="btn" id="btnPrev"><svg class="ic"><use href="#i-prev"/></svg>Previous</button>
       <button class="btn" id="btnNext"><svg class="ic"><use href="#i-next"/></svg>Next</button>
     </div>
@@ -377,14 +378,21 @@ function armable(btn, run){
 }
 
 /* ---------- wire the buttons ---------- */
-$("#btnPlay").addEventListener("click", () => cmd("play"));
+// Transport Play is a Play/Pause toggle: pause the running show, resume a
+// paused one. Starting a *stopped* show is the Playlist "Start" button's job.
+$("#btnPlay").addEventListener("click", () =>
+  cmd(state.last && state.last.paused ? "play" : "pause"));
 $("#btnPrev").addEventListener("click", () => cmd("previous"));
 $("#btnNext").addEventListener("click", () => cmd("next"));
 armable($("#btnRestart"),       () => cmd("restart"));
 armable($("#btnStopGraceful"),  () => cmd("stop-gracefully"));
 armable($("#btnStopNow"),       () => cmd("stop-now"));
 armable($("#btnStartPl"),       () => cmd("start-playlist",
-    {name:$("#plSelect").value, repeat:$("#plRepeat").checked}));
+    {name:$("#plSelect").value, repeat:$("#plRepeat").checked})
+    .then(() => { delete $("#plSelect").dataset.userPicked; }));
+// once the viewer has chosen a playlist, stop yanking the <select> back to
+// whatever is playing on the next poll — until they start it or reload.
+$("#plSelect").addEventListener("change", () => $("#plSelect").dataset.userPicked = "1");
 $("#btnExtend5").addEventListener("click",  () => cmd("extend", {minutes:5}));
 $("#btnExtend15").addEventListener("click", () => cmd("extend", {minutes:15}));
 
@@ -455,7 +463,8 @@ function apply(snap){
   setText($("#bannerMsg"), msg);
 
   // now playing
-  setText($("#npLabel"), playing ? "Now playing" : (reachable ? "Stopped" : "No signal"));
+  setText($("#npLabel"), snap.paused ? "Paused"
+      : playing ? "Now playing" : (reachable ? "Stopped" : "No signal"));
   setText($("#npPlaylist"), snap.playlist || "");
   setText($("#npTitle"), playing ? (snap.title || snap.sequence || "—")
                                  : (reachable ? "Nothing playing" : "—"));
@@ -472,8 +481,19 @@ function apply(snap){
   showRow("npStartedRow", "npStarted", snap.started_at, snap.started_at);
   showRow("npStopRow", "npStop", snap.graceful_stop_at, snap.graceful_stop_at);
 
-  // transport availability
-  $("#btnPlay").disabled = !reachable || playing;
+  // transport: Play is a Play/Pause toggle
+  const paused = !!snap.paused;
+  const btnPlay = $("#btnPlay"), playUse = btnPlay.querySelector("use");
+  if(!reachable || (!playing && !paused)){
+    btnPlay.disabled = true;
+    playUse.setAttribute("href", "#i-play"); setText($("#playLabel"), "Play");
+  }else if(paused){
+    btnPlay.disabled = false;
+    playUse.setAttribute("href", "#i-play"); setText($("#playLabel"), "Play");
+  }else{
+    btnPlay.disabled = false;
+    playUse.setAttribute("href", "#i-pause"); setText($("#playLabel"), "Pause");
+  }
   for(const id of ["btnPrev","btnNext","btnRestart","btnStopGraceful","btnStopNow"])
     $("#" + id).disabled = !reachable || !playing;
 
@@ -512,7 +532,8 @@ function renderPlaylists(list, current){
       sel.appendChild(o);
     });
   }
-  if(current && document.activeElement !== sel && list.includes(current)) sel.value = current;
+  if(current && !sel.dataset.userPicked && document.activeElement !== sel
+     && list.includes(current)) sel.value = current;
 }
 
 function paintLiveStat(){

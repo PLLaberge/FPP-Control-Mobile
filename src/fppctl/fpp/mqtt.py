@@ -219,6 +219,9 @@ class MqttFppAdapter:
     def play(self) -> None:
         self.http.play()
 
+    def pause(self) -> None:
+        self.http.pause()
+
     def stop_gracefully(self) -> None:
         self.http.stop_gracefully()
 

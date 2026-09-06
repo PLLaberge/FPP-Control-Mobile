@@ -31,6 +31,7 @@ log = logging.getLogger(__name__)
 @dataclass
 class Snapshot:
     status: str = "unknown"
+    paused: bool = False
     playlist: str | None = None
     sequence: str | None = None
     title: str | None = None
@@ -150,6 +151,9 @@ class Poller:
         except FppError as exc:
             log.debug("raw_status failed: %s", exc)
             return
+        # A pause keeps status "playing" (parse_status maps it that way on
+        # purpose); the raw status_name is the only place it shows.
+        snap.paused = "paus" in str(raw.get("status_name", "")).lower()
         vol = raw.get("volume")
         snap.volume = max(0, min(100, _s(vol))) if vol is not None else None
         if "repeat_mode" in raw:

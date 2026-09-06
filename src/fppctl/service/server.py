@@ -11,6 +11,7 @@ package `__getattr__` that builds the ASGI app, and uvicorn then fails with
 from __future__ import annotations
 
 import logging
+import time
 from pathlib import Path
 
 from fastapi import Body, Depends, FastAPI, HTTPException, Request, Response
@@ -70,6 +71,7 @@ def _dispatch():
 
     return {
         "play":            lambda a, b: a.play(),
+        "pause":           lambda a, b: a.pause(),
         "stop-gracefully": lambda a, b: a.stop_gracefully(),
         "stop-now":        lambda a, b: a.stop_now(),
         "next":            lambda a, b: a.next_item(),
@@ -78,9 +80,11 @@ def _dispatch():
         "volume":          lambda a, b: a.set_volume(_int(b, "level", 0, 100)),
         "repeat":          lambda a, b: a.set_repeat(bool(b.get("repeat"))),
         "extend":          lambda a, b: a.extend_playlist(_int(b, "minutes", -180, 720)),
-        "start-playlist":  lambda a, b: a.start_playlist(
-            _name(b), repeat=bool(b.get("repeat", True))),
     }
+    # start-playlist and quick-switch are NOT in this table — they go through
+    # _switch_playlist(), which stops a running playlist first (some FPP
+    # setups will not swap one running playlist for another otherwise —
+    # Paulin, 2026-09-05).
 
 
 def _name(body) -> str:
@@ -191,35 +195,51 @@ def create_app(config: Config | None = None, *, adapter=None) -> FastAPI:
         return {"buttons": saved}
 
     # ------------------------------------------------------------- commands
+    def _switch_playlist(name: str, repeat: bool) -> None:
+        """Start `name`, stopping whatever is playing first. FPP's Start
+        Playlist is documented to replace a running playlist, but some setups
+        don't swap cleanly without a stop — and this is the plugin's headline
+        move, so it pays the ~0.4s gap to be certain."""
+        poller.invalidate()                      # decide on fresh state
+        if poller.get().status in ("playing", "stopping"):
+            adapter.stop_now()
+            if config.switch_gap_seconds > 0:
+                time.sleep(config.switch_gap_seconds)
+        adapter.start_playlist(name, repeat=repeat)
+
     @app.post("/api/command/{action}")
     def command(action: str, body: dict = Body(default={}),
                 _: None = Depends(require_auth)):
-        if action == "quick-switch":
-            return _quick_switch(body)
-        fn = actions.get(action)
-        if fn is None:
-            raise HTTPException(404, f"unknown command: {action!r}")
         try:
+            if action == "quick-switch":
+                started = _quick_switch(body)
+                poller.invalidate()
+                return {"ok": True, "started": started,
+                        "status": poller.get().to_dict()}
+            if action == "start-playlist":
+                name = _name(body)
+                _switch_playlist(name, bool(body.get("repeat", True)))
+                poller.invalidate()
+                return {"ok": True, "started": name,
+                        "status": poller.get().to_dict()}
+            fn = actions.get(action)
+            if fn is None:
+                raise HTTPException(404, f"unknown command: {action!r}")
             fn(adapter, body or {})
         except FppError as e:
             raise HTTPException(502, f"FPP rejected {action!r}: {e}")
         poller.invalidate()
         return {"ok": True, "status": poller.get().to_dict()}
 
-    def _quick_switch(body: dict):
+    def _quick_switch(body: dict) -> str:
         buttons = appconfig.load(config.config_path)
         try:
             idx = int(body.get("index"))
             button = buttons[idx]
         except (TypeError, ValueError, IndexError):
             raise HTTPException(400, "no quick-switch button at that index")
-        try:
-            adapter.start_playlist(button["playlist"], repeat=button["repeat"])
-        except FppError as e:
-            raise HTTPException(502, f"could not start {button['playlist']!r}: {e}")
-        poller.invalidate()
-        return {"ok": True, "started": button["playlist"],
-                "status": poller.get().to_dict()}
+        _switch_playlist(button["playlist"], button["repeat"])
+        return button["playlist"]
 
     # ------------------------------------------------------------- pages
     if STATIC.is_dir():

@@ -293,9 +293,11 @@ class HttpFppAdapter:
 
     def play(self) -> None:
         """Resume a paused playlist. A fully *stopped* player has nothing to
-        resume — the UI calls start_playlist() for that (its own Play button
-        is a Start Playlist At Item, not a resume)."""
+        resume — the UI calls start_playlist() for that."""
         self._rest("/api/playlists/resume")
+
+    def pause(self) -> None:
+        self._rest("/api/playlists/pause")
 
     def stop_gracefully(self) -> None:
         self._rest("/api/playlists/stopgracefully")

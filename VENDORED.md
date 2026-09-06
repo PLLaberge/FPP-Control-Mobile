@@ -25,7 +25,7 @@ repo's `CLAUDE.md` decision 1.
 1. **Playback-control write methods + `raw_status()`.** This plugin is a
    *controller*; the voting app only ever needs `start_at_item` and the parsed
    `get_status()`. `adapter.py`, `http.py`, `fake.py` and `mqtt.py` here add:
-   `play`, `stop_gracefully`, `stop_now`, `next_item`, `prev_item`,
+   `play`, `pause`, `stop_gracefully`, `stop_now`, `next_item`, `prev_item`,
    `restart_playlist`, `start_playlist`, `set_repeat`, `get_volume`,
    `set_volume`, `extend_playlist`, and `raw_status()` (the whole
    `/api/fppd/status` dict — the poller reads volume / repeat_mode / scheduler

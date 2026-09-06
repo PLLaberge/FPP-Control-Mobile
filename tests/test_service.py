@@ -72,6 +72,16 @@ def test_stop_and_play_commands(client, fake):
     assert ("play",) in fake.control_calls
 
 
+def test_play_pause_toggle(client, fake):
+    """Transport Play is a pause toggle: pause the running show, resume it."""
+    r = client.post("/api/command/pause").json()
+    assert r["ok"] is True
+    assert r["status"]["paused"] is True
+    assert r["status"]["status"] == "playing"        # a pause is a resumable stop
+    r = client.post("/api/command/play").json()
+    assert r["status"]["paused"] is False
+
+
 def test_volume_command_validates_and_sets(client, fake):
     assert client.post("/api/command/volume", json={"level": 42}).json()["ok"]
     assert fake.get_volume() == 42
@@ -90,13 +100,25 @@ def test_repeat_command(client, fake):
     assert fake.repeat is False
 
 
-def test_start_playlist_command(client, fake):
+def test_start_playlist_command_stops_the_running_one_first(client, fake):
+    # fake is playing "Evening Loop" from the fixture
     r = client.post("/api/command/start-playlist",
                     json={"name": "New Year Countdown", "repeat": False})
     assert r.json()["ok"] is True
+    assert r.json()["started"] == "New Year Countdown"
     assert fake.get_status().playlist_name == "New Year Countdown"
     assert fake.repeat is False
+    # a stop was issued before the start (some FPP setups need it)
+    order = [c[0] for c in fake.control_calls]
+    assert order.index("stop_now") < order.index("start_playlist")
     assert client.post("/api/command/start-playlist", json={}).status_code == 400
+
+
+def test_start_playlist_does_not_stop_when_nothing_is_playing(client, fake):
+    fake.stop_now()
+    fake.control_calls.clear()
+    client.post("/api/command/start-playlist", json={"name": "New Year Countdown"})
+    assert [c[0] for c in fake.control_calls] == ["start_playlist"]
 
 
 def test_unknown_command_is_404(client):
