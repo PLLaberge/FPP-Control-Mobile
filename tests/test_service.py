@@ -29,6 +29,24 @@ def test_status_reports_what_the_fake_is_playing(client):
     assert s["voting_configured"] is False
 
 
+def test_the_clock_comes_from_the_raw_http_status_not_get_status(config, fake):
+    """With MQTT in front of the adapter, get_status() carries only whatever
+    timing FPP last published (it lags). The poller takes elapsed/remaining
+    from the raw /api/fppd/status read instead. Simulated here by an adapter
+    whose get_status() timing is stale but whose raw_status() is current."""
+    class StaleClock:
+        def __getattr__(self, n): return getattr(fake, n)
+        def get_status(self):
+            st = fake.get_status()
+            return st.__class__(**{**st.__dict__, "seconds_elapsed": 0.0,
+                                  "seconds_remaining": 0.0, "seconds_total": 0.0})
+    fake.elapsed = 42.0
+    c = TestClient(create_app(config, adapter=StaleClock()))
+    s = c.get("/api/status").json()
+    assert s["seconds_elapsed"] == 42
+    assert s["seconds_remaining"] > 0
+
+
 def test_next_sequence_wraps_when_the_playlist_repeats(client, fake):
     fake.start_at_item("Evening Loop", 3)          # last item, repeat is on
     s = client.get("/api/status").json()

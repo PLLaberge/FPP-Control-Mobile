@@ -74,6 +74,14 @@ def _s(v):
         return 0
 
 
+def _f(v):
+    """Same, as a non-negative float — for the clock, which counts sub-second."""
+    try:
+        return max(0.0, float(str(v).strip() or 0))
+    except (TypeError, ValueError):
+        return 0.0
+
+
 class Poller:
     def __init__(self, adapter, config, *, clock=time.monotonic):
         self.adapter = adapter
@@ -117,6 +125,10 @@ class Poller:
         snap.sequence = status.sequence_name
         snap.title = status.media_title
         snap.artist = status.media_artist
+        # The clock starts from get_status(), but _apply_raw() overrides it
+        # from the raw HTTP status — when MQTT is in front of the adapter,
+        # get_status() carries only the timing FPP happens to have published,
+        # which lags; the raw /api/fppd/status read is always current.
         snap.seconds_elapsed = status.seconds_elapsed
         snap.seconds_remaining = status.seconds_remaining
         snap.seconds_total = status.seconds_total
@@ -154,6 +166,13 @@ class Poller:
         # A pause keeps status "playing" (parse_status maps it that way on
         # purpose); the raw status_name is the only place it shows.
         snap.paused = "paus" in str(raw.get("status_name", "")).lower()
+        # The live clock — always from the raw HTTP status, never MQTT.
+        if "seconds_remaining" in raw and (
+                "seconds_played" in raw or "seconds_elapsed" in raw):
+            snap.seconds_elapsed = _f(raw.get("seconds_played",
+                                              raw.get("seconds_elapsed")))
+            snap.seconds_remaining = _f(raw.get("seconds_remaining"))
+            snap.seconds_total = snap.seconds_elapsed + snap.seconds_remaining
         vol = raw.get("volume")
         snap.volume = max(0, min(100, _s(vol))) if vol is not None else None
         if "repeat_mode" in raw:
