@@ -1,0 +1,35 @@
+# Installed to /etc/systemd/system/fppctl.service by scripts/fpp_install.sh,
+# which fills in the __PLACEHOLDER__s below. Kept as a template rather than a
+# static unit because the plugin directory path includes FPP's install
+# location, which fpp_install.sh already knows ($PLUGINDIR).
+#
+# Deliberately NOT started/stopped from fppd's own lifecycle (preStart.sh /
+# postStop.sh are no-ops) — this is a controller for a running show, and
+# tying it to fppd's restarts would drop it every time a playlist reloads.
+# systemd's own Restart= is what keeps it up.
+[Unit]
+Description=FPP Control Mobile — phone controller for the light-show player
+After=network.target
+
+[Service]
+Type=simple
+User=__FPP_USER__
+Group=__FPP_GROUP__
+WorkingDirectory=__PLUGIN_DIR__
+# The quick-switch button list and the cookie-signing key live here, outside
+# the git-managed plugin dir, so an uninstall/reinstall cannot lose them.
+Environment=FPPCTL_STATE_DIR=__DATA_DIR__
+Environment=FPPCTL_FPP_URL=http://localhost
+# Point at the sister plugin so the "Most votes" line works when both are
+# installed. Harmless if New-FPP-Voting is not running — the line just hides.
+Environment=FPPCTL_VOTING_URL=http://localhost:8000
+# Set an admin token before exposing this past the LAN (e.g. a Cloudflare
+# Tunnel): add  Environment=FPPCTL_ADMIN_TOKEN=<something-long>  here, then
+#   systemctl daemon-reload && systemctl restart fppctl
+# Empty (the default) leaves the page open, which is fine on a home LAN.
+ExecStart=__PLUGIN_DIR__/venv/bin/uvicorn fppctl.service:app --host 0.0.0.0 --port __PORT__
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

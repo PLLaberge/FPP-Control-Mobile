@@ -17,10 +17,11 @@ handed out as a QR code.
 
 ## Status
 
-Stages 1–4 done: the FPP adapter (vendored from FPP Voting, verified against a
+Stages 1–6 done: the FPP adapter (vendored from FPP Voting, verified against a
 real Pi), the FastAPI service (`GET /api/status`, `POST /api/command/{action}`,
-token→cookie auth, quick-switch config), and the `control.html` / `settings.html`
-pages. Not yet packaged as an FPP plugin (stage 6) or deployed. Try it:
+token→cookie auth, quick-switch config), the `control.html` / `settings.html`
+pages, and the FPP plugin packaging (`pluginInfo.json`, `menu.inc`, `scripts/`,
+`deploy/`). Not yet installed on a Pi. Try it locally:
 
 ```
 FPPCTL_FAKE=1 uvicorn fppctl.service:app --port 8001

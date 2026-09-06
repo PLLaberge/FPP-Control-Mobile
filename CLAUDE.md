@@ -9,13 +9,13 @@ Owner: Paulin Laberge. Runs a Raspberry Pi Christmas / New Year's / (planned)
 Halloween light show on FPP. This plugin is the phone-sized controller he uses
 on a show night instead of FPP's own Player-Mode dashboard.
 
-Status: **design settled 2026-08-27. Stages 1–4 done (1–3 on 2026-08-30,
-pages on 2026-09-01).** `fpp/` vendored; playback-control writes wired to FPP's
-own Status-page endpoints and verified against the real Pi; FastAPI service +
-`control.html` / `settings.html` built and browser-verified; 157 tests pass.
-Next: stage 6, package as an FPP plugin (stage 5's vote-leader row is already
-in the page). One stretch goal ("play this song next") is deliberately
-deferred — see "Future".
+Status: **design settled 2026-08-27. Stages 1–6 done** (1–3 2026-08-30, pages
+2026-09-01, packaging 2026-09-05). `fpp/` vendored; playback-control writes
+verified against the real Pi; FastAPI service + `control.html` /
+`settings.html` browser-verified; packaged as an FPP plugin (`pluginInfo.json`,
+`menu.inc`, `scripts/`, `deploy/`). 171 tests pass. **Next: stage 7 — install
+on the Pi, `control.songvote.ca` tunnel, admin token, MQTT.** One stretch goal
+("play this song next") is deliberately deferred — see "Future".
 
 ## What this is
 
@@ -260,20 +260,30 @@ directly under it.
 
 ### 10. Packaging mirrors FPP Voting exactly, minus the database.
 
-- `pluginInfo.json` — `repoName` `FPP-Control-Mobile`, `srcURL` for the new
-  GitHub repo, same FPP-version matrix as FPP Voting.
-- `menu.inc` — one `status`-type entry, `http://` link to `:8001/` (FPP
-  renders `http(s)://` entries as plain external links).
-- `scripts/fpp_install.sh` — venv inside the plugin dir, render + enable a
-  systemd unit `fppctl.service`, **port 8001**. No `init_db.py` step; instead
-  generate the cookie secret and an empty `config.json` into
-  `plugindata/FPP-Control-Mobile/` if absent.
-- `deploy/fppctl.service.template` — `Restart=on-failure`, runs uvicorn.
+**Done 2026-09-05.** All at the repo root, ported from FPP Voting:
+
+- `pluginInfo.json` — `repoName` `FPP-Control-Mobile`, same 8/9/10 version
+  bands, `python3-venv` system dep, no `dependencies.python` (ship-a-venv).
+- `menu.inc` — one `status` entry linking to `:$FPPCTL_PORT/` (the control
+  page IS the UI; there is no `/admin`), plus a `help` entry to the repo. FPP
+  renders `http://` entries as plain external links.
+- `scripts/fpp_install.sh` — fresh `venv/` inside the plugin dir, `pip install
+  -r requirements.txt`, **no seed step** (no database; the service writes
+  `config.json` and `secret` into plugindata itself on first use), `mkdir` +
+  `chown $FPPUSER` the plugindata dir *before* the unit starts (a root-owned
+  dir = "cannot write session key" on first page load — the sister plugin's
+  2026-08-21 bug class), `sed` the unit template, `systemctl enable --now
+  fppctl`.
+- `deploy/fppctl.service.template` — `Restart=on-failure`, runs
+  `$PLUGIN_DIR/venv/bin/uvicorn fppctl.service:app`, sets
+  `FPPCTL_STATE_DIR`, `FPPCTL_FPP_URL=http://localhost`, and
+  `FPPCTL_VOTING_URL=http://localhost:8000` (wires the sister plugin in by
+  default; harmless if absent). `FPPCTL_ADMIN_TOKEN` is a documented
+  add-it-yourself line, empty by default.
 - `preStart.sh` / `preStop.sh` / `postStop.sh` no-ops, `postStart.sh`
-  self-heal — identical rationale to FPP Voting (must survive an `fppd`
-  hiccup).
-- `docs/DEPLOY.md` — adding the `control.songvote.ca` tunnel hostname and
-  setting the admin token.
+  self-heal — same rationale as FPP Voting (survive an `fppd` hiccup).
+- `tests/test_plugin_packaging.py` — 14 static checks (ported).
+- `docs/DEPLOY.md` — still to write, at stage 7.
 
 Env prefix for this service is `FPPCTL_*` (e.g. `FPPCTL_ADMIN_TOKEN`,
 `FPPCTL_FPP_URL`, `FPPCTL_VOTING_URL`, `FPPCTL_PORT`).
@@ -351,7 +361,9 @@ against `FakeFppAdapter` — no Pi needed.
    page's "Most votes" row is in `control.html` (shows only when
    `voting_configured` and a leader exists). Effectively done — nothing left
    but seeing it against a live voting service.
-6. **Package as a plugin** — the decision-10 file set above.
+6. ~~**Package as a plugin**~~ **Done 2026-09-05** — the decision-10 file set,
+   ported from FPP Voting. 14 static packaging checks pass. Not yet installed
+   on a Pi.
 7. **Install on the Pi, add to the tunnel, set the admin token.** Needs the
    real Pi; write `docs/DEPLOY.md` as runnable steps. **Bring up MQTT here**
    (Mosquitto on the Pi) once the plugin is working — Paulin wants that as a

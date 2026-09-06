@@ -1,0 +1,36 @@
+{
+	"documentation": "https://github.com/PLLaberge/FPP-Control-Mobile/blob/main/README.md",
+	"repoName": "FPP-Control-Mobile",
+	"name": "FPP Control Mobile",
+	"author": "Paulin Laberge",
+	"description": "A phone-sized controller for the FPP player — transport, volume, playlist switching, scheduled-stop and one-tap quick-switch buttons, in a layout that works on a small screen. Companion to FPP Voting: shows the current vote leader when that plugin is also installed.",
+	"homeURL": "https://github.com/PLLaberge/FPP-Control-Mobile",
+	"srcURL": "https://github.com/PLLaberge/FPP-Control-Mobile.git",
+	"bugURL": "https://github.com/PLLaberge/FPP-Control-Mobile/issues",
+	"allowUpdates": 1,
+	"versions": [
+		{
+			"minFPPVersion": "8.0",
+			"maxFPPVersion": "8.999",
+			"branch": "main",
+			"sha": ""
+		},
+		{
+			"minFPPVersion": "9.0",
+			"maxFPPVersion": "9.999",
+			"branch": "main",
+			"sha": ""
+		},
+		{
+			"minFPPVersion": "10.0",
+			"maxFPPVersion": "0",
+			"branch": "main",
+			"sha": ""
+		}
+	],
+	"dependencies": {
+		"packages": [
+			"python3-venv"
+		]
+	}
+}
