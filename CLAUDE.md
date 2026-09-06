@@ -283,7 +283,10 @@ directly under it.
 - `preStart.sh` / `preStop.sh` / `postStop.sh` no-ops, `postStart.sh`
   self-heal — same rationale as FPP Voting (survive an `fppd` hiccup).
 - `tests/test_plugin_packaging.py` — 14 static checks (ported).
-- `docs/DEPLOY.md` — still to write, at stage 7.
+- `docs/DEPLOY.md` — written 2026-09-05: install via Plugin Manager, set
+  `FPPCTL_ADMIN_TOKEN`, add `control.songvote.ca` to the *existing* tunnel's
+  ingress, stand up Mosquitto + wire both plugins' `*_MQTT_HOST`. Steps for
+  Paulin to run on the Pi.
 
 Env prefix for this service is `FPPCTL_*` (e.g. `FPPCTL_ADMIN_TOKEN`,
 `FPPCTL_FPP_URL`, `FPPCTL_VOTING_URL`, `FPPCTL_PORT`).
@@ -364,10 +367,10 @@ against `FakeFppAdapter` — no Pi needed.
 6. ~~**Package as a plugin**~~ **Done 2026-09-05** — the decision-10 file set,
    ported from FPP Voting. 14 static packaging checks pass. Not yet installed
    on a Pi.
-7. **Install on the Pi, add to the tunnel, set the admin token.** Needs the
-   real Pi; write `docs/DEPLOY.md` as runnable steps. **Bring up MQTT here**
-   (Mosquitto on the Pi) once the plugin is working — Paulin wants that as a
-   follow-up, and it's what un-hides the Repeat toggle.
+7. **Install on the Pi, add to the tunnel, set the admin token, stand up
+   MQTT.** Needs the real Pi. `docs/DEPLOY.md` is written (2026-09-05) — four
+   parts: install, `control.songvote.ca` on the existing tunnel, Mosquitto +
+   `*_MQTT_HOST` on both plugins, quick-switch buttons. Paulin runs it.
 
 ---
 
