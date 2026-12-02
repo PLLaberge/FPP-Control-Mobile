@@ -68,8 +68,14 @@ def test_every_url_the_page_calls_is_a_real_route(client, js):
     called = set(re.findall(r'"(/api/[a-z/-]+)"', js))
     # the command routes are hit as "/api/command/" + action — normalise to
     # the one real path parameter route
-    called = {"/api/command/{action}" if c.startswith("/api/command") else c.rstrip("/")
-              for c in called}
+    # likewise "/api/playlist/" + name + "/songs"
+    def norm(c):
+        if c.startswith("/api/command"):
+            return "/api/command/{action}"
+        if c.startswith("/api/playlist"):
+            return "/api/playlist/{name}/songs"
+        return c.rstrip("/")
+    called = {norm(c) for c in called}
     assert called, "expected the page to call the API"
     assert called <= routes, f"page calls routes that do not exist: {called - routes}"
 

@@ -222,6 +222,11 @@ def test_http_control_calls_hit_fpps_own_endpoints():
         "command": "Start Playlist At Item",
         "args": ["Christmas 2025", "1", "true", "false", "true"]}
 
+    seen.clear(); a.start_playlist_at("New Years 2026", 4, repeat=False)
+    assert json.loads(seen[-1][2]) == {
+        "command": "Start Playlist At Item",
+        "args": ["New Years 2026", "4", "false", "false", "true"]}
+
     seen.clear(); a.extend_playlist(5)
     assert json.loads(seen[-1][2]) == {
         "command": "Extend Schedule", "args": ["300"]}

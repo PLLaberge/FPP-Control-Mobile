@@ -242,6 +242,11 @@ class MqttFppAdapter:
         self.http.start_playlist(name, repeat=repeat,
                                  schedule_protected=schedule_protected)
 
+    def start_playlist_at(self, name: str, index: int, *, repeat: bool = True,
+                          schedule_protected: bool = True) -> None:
+        self.http.start_playlist_at(name, index, repeat=repeat,
+                                    schedule_protected=schedule_protected)
+
     def set_repeat(self, repeat: bool) -> None:
         """The one control where MQTT genuinely beats HTTP: FPP takes
         set/playlist/<name>/repeat (0|1) on the running playlist with no

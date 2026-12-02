@@ -420,6 +420,23 @@ is what keeps there being one driver. Design this properly before building it;
 do not bolt a direct `start_at_item` onto the control page as a shortcut while
 FPP Voting is also running.
 
+### Play a specific song (shipped 2026-12-01)
+
+The "Play a Song" card on the control page lists the songs of whichever
+playlist the Playlist `<select>` shows (`GET /api/playlist/<name>/songs`) and
+a two-tap **Play song** button fires `POST /api/command/play-song {name,
+index, repeat}`. It calls the new adapter method `start_playlist_at` — FPP's
+`Start Playlist At Item` with `repeat` and `scheduleProtected`, the same
+command `restart_playlist`/`set_repeat` use — rather than the vote handover's
+`start_at_item`, which carries neither flag. It stops the running playlist
+first only when the song is on a *different* playlist (same gap as
+`_switch_playlist`); inside the running one it just jumps.
+
+This is "play this song **now**", a manual override like Next/Prev, not the
+deferred "play this song **next**" above. FPP Voting's follower sees a new
+song and opens a fresh round exactly as it does for Next, so there is no
+second driver racing it for a round.
+
 ### Anything else
 
 Name further "additional functions" as they come up, so the layout reserves

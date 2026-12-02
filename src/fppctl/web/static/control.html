@@ -137,7 +137,7 @@ body{
 .sw[aria-pressed="true"]::after{transform:translateX(20px)}
 
 /* ---------- playlist picker ---------- */
-#plSelect{width:100%;font:inherit;font-size:14px;color:var(--text);padding:12px;
+#plSelect,#songSelect{width:100%;font:inherit;font-size:14px;color:var(--text);padding:12px;
   background:var(--card);border:1px solid var(--stroke);border-radius:var(--radius-sm);outline:none}
 .startrow{display:flex;gap:10px;align-items:stretch;margin-top:8px}
 .startrow .chk{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--text-3);
@@ -259,6 +259,16 @@ body{
     <div class="startrow">
       <label class="chk"><input type="checkbox" id="plRepeat" checked> repeat</label>
       <button class="btn" id="btnStartPl" data-confirm="Switch now?"><svg class="ic"><use href="#i-play"/></svg>Start</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>Play a Song</h2>
+    <select id="songSelect" aria-label="Choose a song" disabled>
+      <option>Choose a playlist above first</option>
+    </select>
+    <div class="startrow">
+      <button class="btn" id="btnPlaySong" data-confirm="Play now?" disabled><svg class="ic"><use href="#i-play"/></svg>Play song</button>
     </div>
   </div>
 
@@ -393,6 +403,33 @@ armable($("#btnStartPl"),       () => cmd("start-playlist",
 // once the viewer has chosen a playlist, stop yanking the <select> back to
 // whatever is playing on the next poll — until they start it or reload.
 $("#plSelect").addEventListener("change", () => $("#plSelect").dataset.userPicked = "1");
+// Play a song: the list follows the playlist <select>; the repeat checkbox
+// beside Start applies here too.
+let songsFor = null;
+async function loadSongs(){
+  const name = $("#plSelect").value, sel = $("#songSelect");
+  if(!name || songsFor === name) return;
+  songsFor = name;
+  try{
+    const r = await api("/api/playlist/" + encodeURIComponent(name) + "/songs");
+    if(songsFor !== name) return;               // picked something else meanwhile
+    sel.innerHTML = "";
+    r.songs.forEach(s => {
+      const o = document.createElement("option");
+      o.value = s.index; o.textContent = s.title;
+      sel.appendChild(o);
+    });
+    sel.disabled = $("#btnPlaySong").disabled = !r.songs.length;
+  }catch(e){
+    songsFor = null;                             // retry on the next poll
+    sel.disabled = $("#btnPlaySong").disabled = true;
+  }
+}
+$("#plSelect").addEventListener("change", loadSongs);
+armable($("#btnPlaySong"), () => cmd("play-song",
+    {name:$("#plSelect").value, index:+$("#songSelect").value,
+     repeat:$("#plRepeat").checked})
+    .then(() => { delete $("#plSelect").dataset.userPicked; }));
 $("#btnExtend5").addEventListener("click",  () => cmd("extend", {minutes:5}));
 $("#btnExtend15").addEventListener("click", () => cmd("extend", {minutes:15}));
 
@@ -514,6 +551,7 @@ function apply(snap){
   // playlist select
   renderPlaylists(snap.playlists || [], snap.playlist);
 
+  loadSongs();
   paintLiveStat();
 }
 function showRow(rowId, valId, cond, val){

@@ -271,3 +271,50 @@ def test_a_down_voting_service_does_not_break_status(state_dir, fake, monkeypatc
     s = c.get("/api/status").json()
     assert s["status"] == "playing"      # everything else still there
     assert s["leader"] is None
+
+
+# ------------------------------------------------------------- play a song
+
+
+def test_song_list_gives_titles_and_one_based_positions(client):
+    songs = client.get("/api/playlist/Evening Loop/songs").json()["songs"]
+    assert [s["index"] for s in songs] == [1, 2, 3]
+    assert songs[1]["title"] == "Carol of the Bells"
+    assert client.get("/api/playlist/Nope/songs").status_code == 502
+
+
+def test_play_song_jumps_within_the_running_playlist_without_a_stop(client, fake):
+    fake.control_calls.clear()
+    r = client.post("/api/command/play-song",
+                    json={"name": "Evening Loop", "index": 3})
+    assert r.json()["ok"] is True
+    assert [c[0] for c in fake.control_calls] == ["start_playlist_at"]
+    assert fake.control_calls[0][1:3] == ("Evening Loop", 3)
+    assert fake.control_calls[0][4] is True          # schedule-protected
+    assert fake.current_entry().sequence_name.startswith("Zero")
+
+
+def test_play_song_on_another_playlist_stops_the_running_one_first(client, fake):
+    fake.control_calls.clear()
+    client.post("/api/command/play-song",
+                json={"name": "New Year Countdown", "index": 2, "repeat": False})
+    order = [c[0] for c in fake.control_calls]
+    assert order.index("stop_now") < order.index("start_playlist_at")
+    assert fake.get_status().playlist_name == "New Year Countdown"
+    assert fake.repeat is False
+
+
+def test_play_song_starts_a_stopped_show_without_a_stop(client, fake):
+    fake.stop_now()
+    fake.control_calls.clear()
+    client.post("/api/command/play-song", json={"name": "Evening Loop", "index": 2})
+    assert [c[0] for c in fake.control_calls] == ["start_playlist_at"]
+
+
+def test_play_song_validates_its_input(client):
+    post = lambda b: client.post("/api/command/play-song", json=b).status_code
+    assert post({"index": 1}) == 400                              # no name
+    assert post({"name": "Evening Loop"}) == 400                  # no index
+    assert post({"name": "Evening Loop", "index": 0}) == 400
+    assert post({"name": "Nope", "index": 1}) == 400
+    assert post({"name": "Evening Loop", "index": 99}) == 502     # FPP refuses

@@ -333,6 +333,14 @@ class HttpFppAdapter:
         self._command("Start Playlist", name, "true" if repeat else "false",
                       "false", "true" if schedule_protected else "false")
 
+    def start_playlist_at(self, name: str, index: int, *, repeat: bool = True,
+                          schedule_protected: bool = True) -> None:
+        # Same command restart_playlist/set_repeat use; args: name, item
+        # (1-based), repeat, ifNotRunning, scheduleProtected.
+        self._command("Start Playlist At Item", name, max(1, int(index)),
+                      "true" if repeat else "false", "false",
+                      "true" if schedule_protected else "false")
+
     def set_repeat(self, repeat: bool) -> None:
         """Toggle looping on the *already running* playlist.
 

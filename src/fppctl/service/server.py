@@ -87,6 +87,13 @@ def _dispatch():
     # Paulin, 2026-09-05).
 
 
+def _song_title(entry) -> str:
+    """What a person recognises: the media name if the entry has one, else the
+    sequence name, minus the file extension."""
+    raw = entry.media_name or entry.sequence_name
+    return raw.rsplit(".", 1)[0] if "." in raw else raw
+
+
 def _name(body) -> str:
     name = str(body.get("name") or "").strip()
     if not name:
@@ -160,6 +167,19 @@ def create_app(config: Config | None = None, *, adapter=None) -> FastAPI:
                 "voting_configured": bool(config.voting_url),
                 "mqtt": bool(config.mqtt_host)}
 
+    @app.get("/api/playlist/{name}/songs")
+    def playlist_songs(name: str, _: None = Depends(require_auth)):
+        """The songs on one playlist, for the "play a song" picker. `index` is
+        the 1-based position FPP's Start Playlist At Item wants."""
+        try:
+            entries = adapter.get_playlist(name)
+        except FppError as e:
+            raise HTTPException(502, f"could not read {name!r}: {e}")
+        return {"playlist": name,
+                "songs": [{"index": e.index, "title": _song_title(e),
+                           "seconds": e.duration_seconds}
+                          for e in entries if e.enabled]}
+
     @app.get("/api/config")
     def get_config(_: None = Depends(require_auth)):
         """Buttons plus the playlist names, so the settings page can fill its
@@ -216,6 +236,31 @@ def create_app(config: Config | None = None, *, adapter=None) -> FastAPI:
                 started = _quick_switch(body)
                 poller.invalidate()
                 return {"ok": True, "started": started,
+                        "status": poller.get().to_dict()}
+            if action == "play-song":
+                name = _name(body)
+                try:
+                    index = int(body.get("index"))
+                except (TypeError, ValueError):
+                    raise HTTPException(400, "'index' must be an integer")
+                if index < 1:
+                    raise HTTPException(400, "'index' must be 1 or more")
+                if name not in adapter.list_playlists():
+                    raise HTTPException(400, f"no such playlist on FPP: {name}")
+                poller.invalidate()
+                snap = poller.get()
+                # Stop first only when moving to a different playlist (or one
+                # is winding down) — jumping within the running one needs no
+                # gap, same as the vote handover.
+                if snap.status in ("playing", "stopping") and snap.playlist != name:
+                    adapter.stop_now()
+                    if config.switch_gap_seconds > 0:
+                        time.sleep(config.switch_gap_seconds)
+                adapter.start_playlist_at(
+                    name, index, repeat=bool(body.get("repeat", True)),
+                    schedule_protected=config.schedule_protected)
+                poller.invalidate()
+                return {"ok": True, "started": name, "index": index,
                         "status": poller.get().to_dict()}
             if action == "start-playlist":
                 name = _name(body)

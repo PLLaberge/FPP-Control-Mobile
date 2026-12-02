@@ -141,6 +141,13 @@ class FppAdapter(Protocol):
         not to override this manual choice at the next scheduled item."""
         ...
 
+    def start_playlist_at(self, name: str, index: int, *, repeat: bool = True,
+                          schedule_protected: bool = True) -> None:
+        """Start a named playlist at a 1-based item — "play this song". Same
+        schedule protection as start_playlist; unlike start_at_item (the vote
+        handover) it also carries repeat and the protection flag."""
+        ...
+
     def set_repeat(self, repeat: bool) -> None:
         """Turn looping on or off for the running playlist."""
         ...

@@ -219,6 +219,22 @@ class FakeFppAdapter:
         self.elapsed = 0.0
         self.status = STATUS_PLAYING
 
+    def start_playlist_at(self, name: str, index: int, *, repeat: bool = True,
+                          schedule_protected: bool = True) -> None:
+        self._require_online()
+        if name not in self.playlists:
+            raise FppError(f"no such playlist: {name!r}")
+        n = len(self.playlists[name])
+        if not 1 <= int(index) <= n:
+            raise FppError(f"{name!r} has no item {index}")
+        self.control_calls.append(
+            ("start_playlist_at", name, int(index), repeat, schedule_protected))
+        self.repeat = bool(repeat)
+        self.playlist_name = name
+        self.position = int(index) - 1
+        self.elapsed = 0.0
+        self.status = STATUS_PLAYING
+
     def set_repeat(self, repeat: bool) -> None:
         self._require_online()
         self.control_calls.append(("set_repeat", bool(repeat)))
