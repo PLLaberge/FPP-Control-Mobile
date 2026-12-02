@@ -405,26 +405,39 @@ armable($("#btnStartPl"),       () => cmd("start-playlist",
 $("#plSelect").addEventListener("change", () => $("#plSelect").dataset.userPicked = "1");
 // Play a song: the list follows the playlist <select>; the repeat checkbox
 // beside Start applies here too.
-let songsFor = null;
-async function loadSongs(){
+let songsFor = null, songsSig = "";
+async function loadSongs(force){
   const name = $("#plSelect").value, sel = $("#songSelect");
-  if(!name || songsFor === name) return;
+  if(!name || (songsFor === name && force !== true)) return;
+  const switched = songsFor !== name;
   songsFor = name;
   try{
     const r = await api("/api/playlist/" + encodeURIComponent(name) + "/songs");
     if(songsFor !== name) return;               // picked something else meanwhile
-    sel.innerHTML = "";
-    r.songs.forEach(s => {
-      const o = document.createElement("option");
-      o.value = s.index; o.textContent = s.title;
-      sel.appendChild(o);
-    });
+    // Only touch the <select> when the list really changed, so a refresh
+    // fired by tapping it never disturbs an open picker or the choice made.
+    const sig = name + "|" + r.songs.map(s => s.index + ":" + s.title).join("\n");
+    if(sig !== songsSig || switched){
+      songsSig = sig;
+      const keep = switched ? null : sel.value;  // song, by FPP position
+      sel.innerHTML = "";
+      r.songs.forEach(s => {
+        const o = document.createElement("option");
+        o.value = s.index; o.textContent = s.title;
+        sel.appendChild(o);
+      });
+      if(keep && r.songs.some(s => String(s.index) === keep)) sel.value = keep;
+    }
     sel.disabled = $("#btnPlaySong").disabled = !r.songs.length;
   }catch(e){
     songsFor = null;                             // retry on the next poll
     sel.disabled = $("#btnPlaySong").disabled = true;
   }
 }
+// Tapping the song list re-reads the playlist from FPP, so songs added since
+// the page loaded appear without a reload.
+for(const ev of ["pointerdown", "focus"])
+  $("#songSelect").addEventListener(ev, () => loadSongs(true));
 $("#plSelect").addEventListener("change", loadSongs);
 armable($("#btnPlaySong"), () => cmd("play-song",
     {name:$("#plSelect").value, index:+$("#songSelect").value,
