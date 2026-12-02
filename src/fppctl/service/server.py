@@ -11,6 +11,7 @@ package `__getattr__` that builds the ASGI app, and uvicorn then fails with
 from __future__ import annotations
 
 import logging
+import re
 import time
 from pathlib import Path
 
@@ -87,11 +88,41 @@ def _dispatch():
     # Paulin, 2026-09-05).
 
 
+_EXT = re.compile(r"\.(mp3|m4a|mp4|wav|flac|ogg|aac|fseq)$", re.I)
+# "07 ", "01 - ", "3-15 ", "01-04- " ... a track number (or disc-track) prefix
+_TRACKNO = re.compile(r"^\s*\d{1,3}(?:\s*[-.]\s*\d{1,3})?\s*[-.]?\s+(?=\S)")
+_FEAT = re.compile(r"\s*[\(\[]\s*(?:feat|ft)\b[^\)\]]*[\)\]]", re.I)
+
+
+# Production notes that ride along in filenames, not part of the song's name.
+_NOISE = [re.compile(x, re.I) for x in (
+    r"\s*-\s*Official Disney HD$", r"\s*-?\s*edited(?:-V\d+)?$",
+    r"(?:-short)+$", r"\s+v\d+$", r"\s+(?:Film )?final$")]
+
+
+def _clean_name(raw: str) -> str:
+    name = _TRACKNO.sub("", _EXT.sub("", raw or "").strip())
+    name = _FEAT.sub("", name)
+    # FPP cuts long media names mid-word, leaving "(feat. Casey Abram" or
+    # "(Single" — drop an unclosed bracket and everything after it.
+    for o, c in (("(", ")"), ("[", "]")):
+        if name.count(o) > name.count(c):
+            name = name[:name.rindex(o)]
+    name = re.sub(r"\s{2,}", " ", name).strip(" -–")
+    for rx in _NOISE:
+        name = rx.sub("", name).strip(" -–")
+    return name
+
+
 def _song_title(entry) -> str:
-    """What a person recognises: the media name if the entry has one, else the
-    sequence name, minus the file extension."""
-    raw = entry.media_name or entry.sequence_name
-    return raw.rsplit(".", 1)[0] if "." in raw else raw
+    """What a person recognises: the media name without its track number,
+    extension and 'feat.' tail. Falls back to the sequence name when the media
+    name is unusable (no letters, or a lowercase blob like 'taylorshow2a')."""
+    name = _clean_name(entry.media_name or "")
+    blob = " " not in name and (name.islower() or re.search(r"[a-z]\d", name))
+    if not re.search(r"[A-Za-z]", name) or blob:
+        name = _clean_name(entry.sequence_name)
+    return name or entry.sequence_name
 
 
 def _name(body) -> str:
@@ -175,10 +206,12 @@ def create_app(config: Config | None = None, *, adapter=None) -> FastAPI:
             entries = adapter.get_playlist(name)
         except FppError as e:
             raise HTTPException(502, f"could not read {name!r}: {e}")
-        return {"playlist": name,
-                "songs": [{"index": e.index, "title": _song_title(e),
-                           "seconds": e.duration_seconds}
-                          for e in entries if e.enabled]}
+        songs = [{"index": e.index, "title": _song_title(e),
+                  "seconds": e.duration_seconds}
+                 for e in entries if e.enabled]
+        # A-Z so a song is easy to find; `index` still carries the FPP position.
+        songs.sort(key=lambda s: (s["title"].casefold(), s["index"]))
+        return {"playlist": name, "songs": songs}
 
     @app.get("/api/config")
     def get_config(_: None = Depends(require_auth)):

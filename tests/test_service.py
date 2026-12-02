@@ -278,8 +278,8 @@ def test_a_down_voting_service_does_not_break_status(state_dir, fake, monkeypatc
 
 def test_song_list_gives_titles_and_one_based_positions(client):
     songs = client.get("/api/playlist/Evening Loop/songs").json()["songs"]
-    assert [s["index"] for s in songs] == [1, 2, 3]
-    assert songs[1]["title"] == "Carol of the Bells"
+    assert sorted(s["index"] for s in songs) == [1, 2, 3]
+    assert {s["title"]: s["index"] for s in songs}["Carol of the Bells"] == 2
     assert client.get("/api/playlist/Nope/songs").status_code == 502
 
 
@@ -318,3 +318,37 @@ def test_play_song_validates_its_input(client):
     assert post({"name": "Evening Loop", "index": 0}) == 400
     assert post({"name": "Nope", "index": 1}) == 400
     assert post({"name": "Evening Loop", "index": 99}) == 502     # FPP refuses
+
+
+def test_song_titles_drop_track_numbers_and_feat_tails_and_sort_a_to_z():
+    from fppctl.fpp.adapter import PlaylistEntry
+    from fppctl.service.server import _song_title
+
+    def t(media, seq="X.fseq"):
+        return _song_title(PlaylistEntry(seq, media, 200.0, True, 1))
+
+    assert t("07 Star Wars Funk final.mp3") == "Star Wars Funk"
+    assert t("01 Light the Lights-edited-V3.mp3") == "Light the Lights"
+    assert t("Happily Ever After v3 .mp3") == "Happily Ever After"
+    assert t("03 A Star To Follow-short-short.mp3") == "A Star To Follow"
+    assert t("01 CAN'T STOP THE FEELING! Film final.mp3") == "CAN'T STOP THE FEELING!"
+    assert t("01 - Carol of the Bells.mp3") == "Carol of the Bells"
+    assert t("3-15 What a Wonderful World (Single.mp3") == "What a Wonderful World"
+    assert t("01-04- Linus And Lucy.mp3") == "Linus And Lucy"
+    assert t("14 Silent Night (feat. Reba McEntire).mp3") == "Silent Night"
+    assert t("01 We Three Kings (feat. Casey Abram.m4a") == "We Three Kings"
+    assert t("01 Zero (From the Original Motion Pi.mp3") == "Zero"
+    assert t("01 Carol of the Bells - Foster [Instrumental].mp3") == \
+        "Carol of the Bells - Foster [Instrumental]"
+    assert t("taylorshow2a.mp3", "Taylor Swift Show.fseq") == "Taylor Swift Show"
+    assert t("Star Wars Imperial March x Carol of The Bells.mp4") == \
+        "Star Wars Imperial March x Carol of The Bells"
+    assert t("") == "X"                      # no media at all -> sequence name
+
+
+def test_song_list_is_alphabetical_but_keeps_fpps_positions(client, fake):
+    songs = client.get("/api/playlist/Evening Loop/songs").json()["songs"]
+    titles = [s["title"] for s in songs]
+    assert titles == sorted(titles, key=str.casefold)
+    # Carol of the Bells is the 2nd entry in the playlist: position survives
+    assert next(s for s in songs if s["title"] == "Carol of the Bells")["index"] == 2
