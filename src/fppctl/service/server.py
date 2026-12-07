@@ -290,6 +290,9 @@ def create_app(config: Config | None = None, *, adapter=None) -> FastAPI:
         reload and reshuffle); otherwise load the whole playlist from item 1,
         find where the song landed, and jump there."""
         running = _running_for(name)
+        log.info("play-song %r from %r: running list %s", sequence, name,
+                 "unavailable" if running is None else
+                 f"{len(running.entries)} items, repeat={running.repeat}")
         if running is not None:
             target = _running_position(running, sequence)
             if target is not None:
