@@ -25,6 +25,9 @@ from .config import Config
 from .poller import Poller
 
 log = logging.getLogger(__name__)
+RELOAD_ATTEMPTS = 10          # polls for the freshly loaded running list
+RELOAD_WAIT_SECONDS = 0.3
+
 STATIC = Path(__file__).resolve().parents[1] / "web" / "static"
 
 # A tiny show so `FPPCTL_FAKE=1` runs a believable page with no Pi.
@@ -207,7 +210,7 @@ def create_app(config: Config | None = None, *, adapter=None) -> FastAPI:
         except FppError as e:
             raise HTTPException(502, f"could not read {name!r}: {e}")
         songs = [{"index": e.index, "title": _song_title(e),
-                  "seconds": e.duration_seconds}
+                  "sequence": e.sequence_name, "seconds": e.duration_seconds}
                  for e in entries if e.enabled]
         # A-Z so a song is easy to find; `index` still carries the FPP position.
         songs.sort(key=lambda s: (s["title"].casefold(), s["index"]))
@@ -261,6 +264,62 @@ def create_app(config: Config | None = None, *, adapter=None) -> FastAPI:
         adapter.start_playlist(name, repeat=repeat,
                                schedule_protected=config.schedule_protected)
 
+    def _running_for(name: str):
+        """What FPP has loaded, in the order its item numbers count in — but
+        only if it is `name` that is loaded. Never cached: with Randomize on
+        it changes every time the playlist loads. None when unreadable."""
+        poller.invalidate()
+        if poller.get().playlist != name:
+            return None
+        try:
+            return adapter.get_running_playlist()
+        except FppError:
+            return None
+
+    def _running_position(running, sequence: str):
+        return next((e.index for e in running.entries
+                     if e.enabled and e.sequence_name == sequence), None)
+
+    def _play_sequence(name: str, sequence: str, repeat: bool) -> int:
+        """Play `sequence` from `name`, by name, not by saved-file position.
+
+        FPP numbers items in the order it is *running* them — shuffled with
+        Randomize on, re-based after an earlier jump — so a saved-file index
+        lands on the wrong song. Jump within the running list when it holds
+        the song (passing the list's own repeat flag: a mismatch makes FPP
+        reload and reshuffle); otherwise load the whole playlist from item 1,
+        find where the song landed, and jump there."""
+        running = _running_for(name)
+        if running is not None:
+            target = _running_position(running, sequence)
+            if target is not None:
+                adapter.start_playlist_at(
+                    name, target,
+                    repeat=repeat if running.repeat is None else running.repeat,
+                    schedule_protected=config.schedule_protected)
+                return target
+        if poller.get().status in ("playing", "stopping"):
+            adapter.stop_now()
+            if config.switch_gap_seconds > 0:
+                time.sleep(config.switch_gap_seconds)
+        adapter.start_playlist_at(name, 1, repeat=repeat,
+                                  schedule_protected=config.schedule_protected)
+        for _ in range(RELOAD_ATTEMPTS):
+            loaded = adapter.get_running_playlist()
+            if loaded is not None:
+                target = _running_position(loaded, sequence)
+                if target is None:
+                    break
+                if target != 1:
+                    adapter.start_playlist_at(
+                        name, target,
+                        repeat=repeat if loaded.repeat is None else loaded.repeat,
+                        schedule_protected=config.schedule_protected)
+                return target
+            time.sleep(RELOAD_WAIT_SECONDS)
+        raise HTTPException(502, f"started {name!r} but could not find "
+                                 f"{sequence!r} in it")
+
     @app.post("/api/command/{action}")
     def command(action: str, body: dict = Body(default={}),
                 _: None = Depends(require_auth)):
@@ -272,6 +331,15 @@ def create_app(config: Config | None = None, *, adapter=None) -> FastAPI:
                         "status": poller.get().to_dict()}
             if action == "play-song":
                 name = _name(body)
+                sequence = str(body.get("sequence") or "").strip()
+                if sequence:
+                    if name not in adapter.list_playlists():
+                        raise HTTPException(400, f"no such playlist on FPP: {name}")
+                    index = _play_sequence(name, sequence,
+                                           bool(body.get("repeat", True)))
+                    poller.invalidate()
+                    return {"ok": True, "started": name, "index": index,
+                            "status": poller.get().to_dict()}
                 try:
                     index = int(body.get("index"))
                 except (TypeError, ValueError):

@@ -29,7 +29,7 @@ import time
 
 from .adapter import (
     STATUS_IDLE, STATUS_PLAYING, STATUS_STOPPING, FppError, PlaylistEntry,
-    ShowStatus,
+    RunningPlaylist, ShowStatus,
 )
 from .http import HttpFppAdapter, _seconds
 
@@ -192,6 +192,9 @@ class MqttFppAdapter:
 
     def get_playlist(self, name: str) -> list[PlaylistEntry]:
         return self.http.get_playlist(name)
+
+    def get_running_playlist(self) -> RunningPlaylist | None:
+        return self.http.get_running_playlist()
 
     def start_at_item(self, playlist: str, index: int) -> None:
         """Publish, then fall back to HTTP. A vote result that never reaches

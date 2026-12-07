@@ -9,18 +9,19 @@ from .adapter import (
     FppAdapter,
     FppError,
     PlaylistEntry,
+    RunningPlaylist,
     ShowStatus,
     major_minor,
     untested_version_warning,
 )
 from .fake import FakeFppAdapter, from_catalog
-from .http import HttpFppAdapter, parse_playlist, parse_status
+from .http import HttpFppAdapter, parse_playlist, parse_running_playlist, parse_status
 from .mqtt import MqttFppAdapter
 
 __all__ = [
-    "FppAdapter", "FppError", "PlaylistEntry", "ShowStatus",
+    "FppAdapter", "FppError", "PlaylistEntry", "RunningPlaylist", "ShowStatus",
     "HttpFppAdapter", "MqttFppAdapter", "FakeFppAdapter", "from_catalog",
-    "parse_status", "parse_playlist",
+    "parse_status", "parse_playlist", "parse_running_playlist",
     "TESTED_FPP_VERSIONS", "UNREACHABLE", "major_minor",
     "untested_version_warning",
     "STATUS_IDLE", "STATUS_PLAYING", "STATUS_STOPPING", "STATUS_UNKNOWN",

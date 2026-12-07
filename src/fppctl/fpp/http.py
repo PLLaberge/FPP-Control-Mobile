@@ -23,7 +23,7 @@ import httpx
 
 from .adapter import (
     STATUS_IDLE, STATUS_PLAYING, STATUS_STOPPING, STATUS_UNKNOWN, UNREACHABLE,
-    FppError, PlaylistEntry, ShowStatus,
+    FppError, PlaylistEntry, RunningPlaylist, ShowStatus,
 )
 
 log = logging.getLogger(__name__)
@@ -141,6 +141,45 @@ def parse_playlist(payload) -> list[PlaylistEntry]:
     return entries
 
 
+def parse_running_playlist(payload) -> RunningPlaylist | None:
+    """Turn an /api/fppd/playlist/config body into the running order.
+
+    FPP numbers items across leadIn + mainPlaylist + leadOut, so main entries
+    start after the lead-in. Every item is counted, including ones without a
+    sequence, or the numbers after them would be off by one. Only the main
+    section is returned: nothing else is ever a vote winner. An idle FPP
+    answers with just a status envelope, which is None here.
+    """
+    if not isinstance(payload, dict):
+        return None
+    main = payload.get("mainPlaylist")
+    if not isinstance(main, list) or not main:
+        return None
+    lead_in = payload.get("leadIn")
+    before = len(lead_in) if isinstance(lead_in, list) else 0
+    entries = []
+    for index, item in enumerate(main, start=before + 1):
+        if not isinstance(item, dict):
+            continue
+        nested = item.get("sequence")
+        nested = nested if isinstance(nested, dict) else {}
+        sequence = (_first(item, "sequenceName", "sequence_name")
+                    or _first(nested, "sequenceName"))
+        if not sequence:
+            continue
+        entries.append(PlaylistEntry(
+            sequence_name=sequence,
+            media_name=_first(item, "mediaName", "media_name"),
+            duration_seconds=_seconds(_first(item, "duration")),
+            enabled=bool(_first(item, "enabled", default=1)),
+            index=index,
+        ))
+    repeat = payload.get("repeat")
+    return RunningPlaylist(
+        tuple(entries),
+        repeat=bool(repeat) if isinstance(repeat, (bool, int)) else None)
+
+
 class HttpFppAdapter:
     """Talks to FPP over its REST API."""
 
@@ -221,6 +260,9 @@ class HttpFppAdapter:
     def get_playlist(self, name: str) -> list[PlaylistEntry]:
         # Playlist names contain spaces and apostrophes ("New Year's 2026").
         return parse_playlist(self._get(f"/api/playlist/{quote(name, safe='')}"))
+
+    def get_running_playlist(self) -> RunningPlaylist | None:
+        return parse_running_playlist(self._get("/api/fppd/playlist/config"))
 
     def start_at_item(self, playlist: str, index: int) -> None:
         """Jump to a playlist position — how a vote result gets played.

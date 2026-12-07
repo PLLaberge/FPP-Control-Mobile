@@ -573,3 +573,14 @@ def test_a_captured_playlist_parses(path):
     entries = parse_playlist(json.loads(path.read_text()))
     assert entries, f"{path.name} produced no entries"
     assert all(e.sequence_name for e in entries)
+
+
+def test_the_captured_running_playlist_parses_in_fpp_item_numbers():
+    import json
+    from pathlib import Path
+    from fppctl.fpp import parse_running_playlist
+    payload = json.loads((Path(__file__).parent / "fixtures" / "captured" /
+                          "running_playlist_all-xmas-songs_9.3.json").read_text())
+    running = parse_running_playlist(payload)
+    assert running and running.entries
+    assert running.entries[0].index == len(payload.get("leadIn") or []) + 1

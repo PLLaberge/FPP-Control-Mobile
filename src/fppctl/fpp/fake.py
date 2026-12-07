@@ -16,8 +16,11 @@ this is how it gets tested.
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 from .adapter import (
-    STATUS_IDLE, STATUS_PLAYING, UNREACHABLE, FppError, PlaylistEntry, ShowStatus,
+    STATUS_IDLE, STATUS_PLAYING, UNREACHABLE, FppError, PlaylistEntry, RunningPlaylist,
+    ShowStatus,
 )
 
 
@@ -42,6 +45,11 @@ class FakeFppAdapter:
         self.paused = False
         self.control_calls: list[tuple] = []   # ("stop_now",), ("extend", 5), ...
         self.schedule_extended_by = 0          # minutes, summed
+        # FPP's "Randomize": the in-memory order differs from the saved file
+        # (modelled as reversed, which is deterministic and never the same).
+        self.randomize = False
+        self._order: list[PlaylistEntry] | None = None   # what is loaded
+        self._order_for: str | None = None
 
         if playing:
             self.start_at_item(playing, 1)
@@ -81,7 +89,29 @@ class FakeFppAdapter:
         self.elapsed = 0.0
 
     # -------------------------------------------------------------- internals
+    def _load(self, name: str, first: int = 1) -> None:
+        """Load `name` as FPP does on a cold start at item `first`: trimmed
+        to start there, then shuffled if Randomize is on."""
+        items = [e for e in self.playlists[name] if e.enabled]
+        if self.randomize:
+            items = list(reversed(items[first - 1:]))
+            self.position = 0
+        else:
+            self.position = first - 1
+        self._order, self._order_for = items, name
+
+    def get_running_playlist(self) -> RunningPlaylist | None:
+        self._require_online()
+        if self.status != STATUS_PLAYING or not self._entries():
+            return None
+        return RunningPlaylist(
+            tuple(replace(e, index=i)
+                  for i, e in enumerate(self._entries(), start=1)),
+            repeat=self.repeat)
+
     def _entries(self) -> list[PlaylistEntry]:
+        if self._order is not None and self._order_for == self.playlist_name:
+            return self._order
         return [e for e in self.playlists.get(self.playlist_name or "", [])
                 if e.enabled]
 
@@ -144,6 +174,7 @@ class FakeFppAdapter:
             raise FppError(f"no such playlist: {playlist!r}")
         self.commands.append((playlist, index))
         self.playlist_name = playlist
+        self._order = None
         # index is 1-based, matching PlaylistEntry.index and FPP itself.
         self.position = max(0, int(index) - 1)
         self.elapsed = 0.0
@@ -215,6 +246,7 @@ class FakeFppAdapter:
         self.control_calls.append(("start_playlist", name, repeat, schedule_protected))
         self.repeat = bool(repeat)
         self.playlist_name = name
+        self._load(name)
         self.position = 0
         self.elapsed = 0.0
         self.status = STATUS_PLAYING
@@ -229,9 +261,16 @@ class FakeFppAdapter:
             raise FppError(f"{name!r} has no item {index}")
         self.control_calls.append(
             ("start_playlist_at", name, int(index), repeat, schedule_protected))
+        # Like FPP: jumping within the loaded list needs the same repeat flag;
+        # a mismatch (or another playlist) reloads it from the saved file.
+        jump = (self.status == STATUS_PLAYING and self.playlist_name == name
+                and self._order_for == name and self.repeat == bool(repeat))
         self.repeat = bool(repeat)
         self.playlist_name = name
-        self.position = int(index) - 1
+        if jump:
+            self.position = int(index) - 1
+        else:
+            self._load(name, int(index))
         self.elapsed = 0.0
         self.status = STATUS_PLAYING
 

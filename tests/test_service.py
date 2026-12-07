@@ -352,3 +352,52 @@ def test_song_list_is_alphabetical_but_keeps_fpps_positions(client, fake):
     assert titles == sorted(titles, key=str.casefold)
     # Carol of the Bells is the 2nd entry in the playlist: position survives
     assert next(s for s in songs if s["title"] == "Carol of the Bells")["index"] == 2
+
+
+# --- play-song by sequence name: FPP counts items in its *running* order ----
+
+def _seq(client):
+    return {s["title"]: s["sequence"]
+            for s in client.get("/api/playlist/Evening Loop/songs").json()["songs"]}
+
+
+def test_songs_carry_their_sequence_name(client):
+    assert all(s["sequence"] for s in
+               client.get("/api/playlist/Evening Loop/songs").json()["songs"])
+
+
+def test_play_song_lands_on_the_right_song_when_randomize_reordered_the_list(client, fake):
+    fake.randomize = True
+    fake.start_playlist("Evening Loop")          # loads reversed, like a shuffle
+    saved = [e.sequence_name for e in fake.playlists["Evening Loop"]]
+    assert [e.sequence_name for e in fake.get_running_playlist().entries] != saved
+    for want in saved:                           # every song, both directions
+        client.post("/api/command/play-song",
+                    json={"name": "Evening Loop", "sequence": want})
+        assert fake.get_status().sequence_name == want
+
+
+def test_play_song_by_sequence_reloads_when_the_song_is_not_in_the_running_list(client, fake):
+    fake.randomize = True
+    fake.start_playlist_at("Evening Loop", 3)     # started partway: list trimmed
+    running = {e.sequence_name for e in fake.get_running_playlist().entries}
+    missing = next(e.sequence_name for e in fake.playlists["Evening Loop"]
+                   if e.sequence_name not in running)
+    client.post("/api/command/play-song",
+                json={"name": "Evening Loop", "sequence": missing})
+    assert fake.get_status().sequence_name == missing
+
+
+def test_play_song_by_sequence_starts_a_stopped_show_on_that_song(client, fake):
+    fake.stop_now()
+    want = fake.playlists["Evening Loop"][1].sequence_name
+    client.post("/api/command/play-song",
+                json={"name": "Evening Loop", "sequence": want})
+    assert fake.get_status().sequence_name == want
+
+
+def test_next_sequence_follows_the_running_order(client, fake):
+    fake.randomize = True
+    fake.start_playlist("Evening Loop")
+    running = [e.sequence_name for e in fake.get_running_playlist().entries]
+    assert client.get("/api/status").json()["next_sequence"] == running[1]

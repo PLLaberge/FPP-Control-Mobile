@@ -423,7 +423,7 @@ async function loadSongs(force){
       sel.innerHTML = "";
       r.songs.forEach(s => {
         const o = document.createElement("option");
-        o.value = s.index; o.textContent = s.title;
+        o.value = s.index; o.dataset.seq = s.sequence || ""; o.textContent = s.title;
         sel.appendChild(o);
       });
       if(keep && r.songs.some(s => String(s.index) === keep)) sel.value = keep;
@@ -441,6 +441,7 @@ for(const ev of ["pointerdown", "focus"])
 $("#plSelect").addEventListener("change", loadSongs);
 armable($("#btnPlaySong"), () => cmd("play-song",
     {name:$("#plSelect").value, index:+$("#songSelect").value,
+     sequence:$("#songSelect").selectedOptions[0]?.dataset.seq || "",
      repeat:$("#plRepeat").checked})
     .then(() => { delete $("#plSelect").dataset.userPicked; }));
 $("#btnExtend5").addEventListener("click",  () => cmd("extend", {minutes:5}));

@@ -48,6 +48,15 @@ class PlaylistEntry:
 
 
 @dataclass(frozen=True)
+class RunningPlaylist:
+    """The playlist as FPP holds it in memory right now. With Randomize on,
+    this order differs from the saved file, and it is the one FPP's item
+    numbers count in. Each entry's `index` is that item number."""
+    entries: tuple[PlaylistEntry, ...]
+    repeat: bool | None = None
+
+
+@dataclass(frozen=True)
 class ShowStatus:
     """A snapshot of what FPP is doing right now."""
     status: str                # 'idle' | 'playing' | 'stopping' | 'unknown'
@@ -82,6 +91,10 @@ class FppAdapter(Protocol):
 
     def get_playlist(self, name: str) -> list[PlaylistEntry]:
         """Read a playlist. Source of truth for which songs are live."""
+        ...
+
+    def get_running_playlist(self) -> RunningPlaylist | None:
+        """The loaded playlist in running order, or None if nothing is loaded."""
         ...
 
     def start_at_item(self, playlist: str, index: int) -> None:

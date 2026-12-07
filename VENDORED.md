@@ -45,6 +45,13 @@ repo's `CLAUDE.md` decision 1.
    is still covered by `test_status_reports_what_is_playing`. New tests for
    the write methods are added at the end.
 
+3. **Running-order reads (2026-12-07).** `RunningPlaylist`,
+   `parse_running_playlist` and `get_running_playlist()` are copied verbatim
+   from New-FPP-Voting (its CLAUDE.md section 17). `start_at_item`'s newer
+   `repeat`/`fresh` arguments are *not* copied: this plugin jumps with
+   `start_playlist_at`, which already takes `repeat`. The fake gained
+   `randomize` to model FPP's shuffle.
+
 ## Syncing
 
 When New-FPP-Voting's `fpp/` changes, re-copy the file and re-apply the fenced

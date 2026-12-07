@@ -196,6 +196,14 @@ class Poller:
         if not (snap.is_playing and snap.playlist and snap.position):
             return
         entries = self._entries(snap.playlist)
+        # FPP's position counts in the order it is running the list, which
+        # Randomize shuffles. Prefer that order; fall back to the saved file.
+        try:
+            running = self.adapter.get_running_playlist()
+        except FppError:
+            running = None
+        if running is not None and len(running.entries) == snap.count:
+            entries = list(running.entries)
         # position is 1-based; the *next* entry is index `position` (0-based).
         if 0 <= snap.position < len(entries):
             snap.next_sequence = entries[snap.position].sequence_name
