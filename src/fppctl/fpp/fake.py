@@ -20,7 +20,7 @@ from dataclasses import replace
 
 from .adapter import (
     STATUS_IDLE, STATUS_PLAYING, UNREACHABLE, FppError, PlaylistEntry, RunningPlaylist,
-    ShowStatus,
+    ShowStatus, jumps_by_saved_row,
 )
 
 
@@ -251,6 +251,20 @@ class FakeFppAdapter:
         self.elapsed = 0.0
         self.status = STATUS_PLAYING
 
+    def items_are_saved_rows(self) -> bool:
+        return jumps_by_saved_row(self.version())
+
+    def _load_row(self, name: str, index: int) -> None:
+        """FPP 10.3+: `index` is a row of the saved file whatever is running,
+        nothing is trimmed, and Randomize plays that row then a new shuffle."""
+        rows = self.playlists[name]
+        first = rows[index - 1]
+        items = [e for e in rows if e.enabled]
+        if self.randomize:
+            items = [first] + [e for e in reversed(items) if e is not first]
+        self._order, self._order_for = items, name
+        self.position = items.index(first)
+
     def start_playlist_at(self, name: str, index: int, *, repeat: bool = True,
                           schedule_protected: bool = True) -> None:
         self._require_online()
@@ -267,7 +281,9 @@ class FakeFppAdapter:
                 and self._order_for == name and self.repeat == bool(repeat))
         self.repeat = bool(repeat)
         self.playlist_name = name
-        if jump:
+        if self.items_are_saved_rows():
+            self._load_row(name, int(index))
+        elif jump:
             self.position = int(index) - 1
         else:
             self._load(name, int(index))

@@ -24,7 +24,7 @@
 		{
 			"minFPPVersion": "10.0",
 			"maxFPPVersion": "0",
-			"branch": "main",
+			"branch": "fpp10",
 			"sha": ""
 		}
 	],

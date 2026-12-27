@@ -11,6 +11,7 @@ from .adapter import (
     PlaylistEntry,
     RunningPlaylist,
     ShowStatus,
+    jumps_by_saved_row,
     major_minor,
     untested_version_warning,
 )
@@ -23,6 +24,7 @@ __all__ = [
     "HttpFppAdapter", "MqttFppAdapter", "FakeFppAdapter", "from_catalog",
     "parse_status", "parse_playlist", "parse_running_playlist",
     "TESTED_FPP_VERSIONS", "UNREACHABLE", "major_minor",
+    "jumps_by_saved_row",
     "untested_version_warning",
     "STATUS_IDLE", "STATUS_PLAYING", "STATUS_STOPPING", "STATUS_UNKNOWN",
 ]

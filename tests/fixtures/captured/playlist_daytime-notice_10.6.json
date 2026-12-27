@@ -1,0 +1,25 @@
+{
+ "name": "Daytime_Notice",
+ "version": 3,
+ "repeat": 0,
+ "loopCount": 0,
+ "empty": false,
+ "desc": "",
+ "random": 0,
+ "leadIn": [],
+ "mainPlaylist": [
+  {
+   "type": "sequence",
+   "enabled": 1,
+   "playOnce": 0,
+   "sequenceName": "Early Afternoon - Christmas.fseq",
+   "timecode": "Default",
+   "duration": 50
+  }
+ ],
+ "leadOut": [],
+ "playlistInfo": {
+  "total_duration": 50,
+  "total_items": 1
+ }
+}

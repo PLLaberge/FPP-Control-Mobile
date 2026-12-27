@@ -196,6 +196,9 @@ class MqttFppAdapter:
     def get_running_playlist(self) -> RunningPlaylist | None:
         return self.http.get_running_playlist()
 
+    def items_are_saved_rows(self) -> bool:
+        return self.http.items_are_saved_rows()
+
     def start_at_item(self, playlist: str, index: int) -> None:
         """Publish, then fall back to HTTP. A vote result that never reaches
         FPP is the one failure a viewer actually notices."""

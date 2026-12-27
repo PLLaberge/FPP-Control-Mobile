@@ -288,13 +288,25 @@ def create_app(config: Config | None = None, *, adapter=None) -> FastAPI:
         lands on the wrong song. Jump within the running list when it holds
         the song (passing the list's own repeat flag: a mismatch makes FPP
         reload and reshuffle); otherwise load the whole playlist from item 1,
-        find where the song landed, and jump there."""
+        find where the song landed, and jump there.
+
+        From FPP 10.3 the number is the saved-file row after all, shuffled or
+        not, so there the running list only says whether a jump is possible."""
+        saved_rows = adapter.items_are_saved_rows()
+
+        def item_number(loaded):
+            position = _running_position(loaded, sequence)
+            if position is None or not saved_rows:
+                return position
+            return next((e.index for e in adapter.get_playlist(name)
+                         if e.enabled and e.sequence_name == sequence), None)
+
         running = _running_for(name)
         log.info("play-song %r from %r: running list %s", sequence, name,
                  "unavailable" if running is None else
                  f"{len(running.entries)} items, repeat={running.repeat}")
         if running is not None:
-            target = _running_position(running, sequence)
+            target = item_number(running)
             if target is not None:
                 adapter.start_playlist_at(
                     name, target,
@@ -310,10 +322,10 @@ def create_app(config: Config | None = None, *, adapter=None) -> FastAPI:
         for _ in range(RELOAD_ATTEMPTS):
             loaded = adapter.get_running_playlist()
             if loaded is not None:
-                target = _running_position(loaded, sequence)
+                target = item_number(loaded)
                 if target is None:
                     break
-                if target != 1:
+                if saved_rows or target != 1:   # shuffled, row 1 is not first
                     adapter.start_playlist_at(
                         name, target,
                         repeat=repeat if loaded.repeat is None else loaded.repeat,

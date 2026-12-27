@@ -1,0 +1,1372 @@
+[
+ {
+  "category": "Audio",
+  "description": "Apply AES67 audio-over-IP configuration",
+  "level": 3,
+  "name": "AES67 Apply"
+ },
+ {
+  "category": "Audio",
+  "description": "Stop all AES67 pipelines and clean up",
+  "level": 3,
+  "name": "AES67 Cleanup"
+ },
+ {
+  "category": "Audio",
+  "description": "Run AES67 subsystem self-test",
+  "level": 3,
+  "name": "AES67 Test"
+ },
+ {
+  "category": "Effects",
+  "description": "Turn all lights off.",
+  "level": 0,
+  "name": "All Lights Off"
+ },
+ {
+  "args": [
+   {
+    "default": "true",
+    "description": "Force Clear",
+    "name": "force",
+    "optional": false,
+    "type": "bool"
+   }
+  ],
+  "category": "System",
+  "level": 3,
+  "name": "Clear Locale Cache"
+ },
+ {
+  "args": [
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/effects",
+    "description": "Effect Name",
+    "name": "effect",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "description": "Start Channel",
+    "name": "startChannel",
+    "optional": false,
+    "type": "int"
+   },
+   {
+    "default": "true",
+    "description": "Loop Effect",
+    "name": "loop",
+    "optional": false,
+    "type": "bool"
+   },
+   {
+    "description": "Background",
+    "help": "Lets the effect keep running underneath a playlist, so it resumes when the playlist finishes rather than being cut off",
+    "name": "bg",
+    "optional": false,
+    "type": "bool"
+   },
+   {
+    "default": "false",
+    "description": "If Not Running",
+    "help": "Checks to see if this exact item is already running and prevents it from running again.",
+    "name": "ifNotRunning",
+    "optional": true,
+    "type": "bool"
+   },
+   {
+    "allowBlanks": true,
+    "contentListUrl": "api/models?simple=true",
+    "description": "Model",
+    "name": "Model",
+    "optional": false,
+    "type": "string"
+   }
+  ],
+  "category": "Effects",
+  "level": 0,
+  "name": "Effect Start"
+ },
+ {
+  "args": [
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/effects",
+    "description": "Effect Name",
+    "name": "effect",
+    "optional": false,
+    "type": "string"
+   }
+  ],
+  "category": "Effects",
+  "description": "Stop the specified effect.",
+  "level": 0,
+  "name": "Effect Stop"
+ },
+ {
+  "category": "Effects",
+  "description": "Stop all running effects.",
+  "level": 0,
+  "name": "Effects Stop"
+ },
+ {
+  "args": [
+   {
+    "adjustable": true,
+    "default": "300",
+    "description": "Extend for Seconds",
+    "max": 43200,
+    "min": -43200,
+    "name": "Seconds",
+    "optional": false,
+    "type": "int"
+   },
+   {
+    "adjustable": true,
+    "default": "0",
+    "description": "For schedule events occurring in the next x Seconds",
+    "max": 43200,
+    "min": -43200,
+    "name": "Limit",
+    "optional": false,
+    "type": "int"
+   }
+  ],
+  "category": "Playlist",
+  "level": 1,
+  "name": "Extend Schedule"
+ },
+ {
+  "args": [
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/sequence",
+    "description": "FSEQ Name",
+    "name": "effect",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "default": "true",
+    "description": "Loop Effect",
+    "name": "loop",
+    "optional": false,
+    "type": "bool"
+   },
+   {
+    "description": "Background",
+    "help": "Lets the effect keep running underneath a playlist, so it resumes when the playlist finishes rather than being cut off",
+    "name": "bg",
+    "optional": false,
+    "type": "bool"
+   },
+   {
+    "default": "false",
+    "description": "If Not Running",
+    "help": "Checks to see if this exact item is already running and prevents it from running again.",
+    "name": "ifNotRunning",
+    "optional": true,
+    "type": "bool"
+   },
+   {
+    "default": "false",
+    "description": "Restart If Running",
+    "help": "If this exact item is already running, restart it from the beginning in place instead of starting a second instance. Ignored if 'If Not Running' is also set.",
+    "name": "restartIfRunning",
+    "optional": true,
+    "type": "bool"
+   }
+  ],
+  "category": "Effects",
+  "level": 0,
+  "name": "FSEQ Effect Start"
+ },
+ {
+  "args": [
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/sequence",
+    "description": "FSEQ Name",
+    "name": "effect",
+    "optional": false,
+    "type": "string"
+   }
+  ],
+  "category": "Effects",
+  "level": 0,
+  "name": "FSEQ Effect Stop"
+ },
+ {
+  "args": [
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/options/GPIOLIST",
+    "description": "Pin",
+    "name": "pin",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "contents": [
+     "On",
+     "Off",
+     "Opposite"
+    ],
+    "description": "Action",
+    "name": "on",
+    "optional": false,
+    "type": "string"
+   }
+  ],
+  "category": "Outputs",
+  "level": 1,
+  "name": "GPIO"
+ },
+ {
+  "args": [
+   {
+    "description": "Check",
+    "help": "What to test. With more than one condition, choose whether ALL or ANY of them must be true.",
+    "name": "conditions",
+    "optional": false,
+    "type": "conditionlist"
+   },
+   {
+    "description": "Then Run",
+    "help": "Commands run when the check above is True.",
+    "name": "thenCommands",
+    "optional": false,
+    "section": "When Check is True",
+    "type": "commandlist"
+   },
+   {
+    "contents": [
+     "Sequential",
+     "Parallel"
+    ],
+    "default": "Sequential",
+    "description": "Then Run",
+    "help": "Sequential waits for each command to finish before starting the next. Parallel fires them all together without waiting.",
+    "name": "thenMode",
+    "optional": false,
+    "section": "When Check is True",
+    "toggleLabel": "Order",
+    "toggleStyle": true,
+    "type": "string"
+   },
+   {
+    "description": "Otherwise Run",
+    "help": "Commands run when the check above is False. Leave empty to do nothing.",
+    "name": "elseCommands",
+    "optional": false,
+    "section": "When Check is False",
+    "type": "commandlist"
+   },
+   {
+    "contents": [
+     "Sequential",
+     "Parallel"
+    ],
+    "default": "Sequential",
+    "description": "Otherwise Run",
+    "help": "Sequential waits for each command to finish before starting the next. Parallel fires them all together without waiting.",
+    "name": "elseMode",
+    "optional": false,
+    "section": "When Check is False",
+    "toggleLabel": "Order",
+    "toggleStyle": true,
+    "type": "string"
+   }
+  ],
+  "category": "Events",
+  "disallowMultisync": true,
+  "level": 1,
+  "name": "If"
+ },
+ {
+  "args": [
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/playlists/playable",
+    "description": "Playlist Name",
+    "name": "name",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "default": "-1",
+    "description": "Start Item Index",
+    "max": 100,
+    "min": -1,
+    "name": "startItem",
+    "optional": true,
+    "type": "int"
+   },
+   {
+    "default": "-1",
+    "description": "End Item Index",
+    "max": 100,
+    "min": -1,
+    "name": "endItem",
+    "optional": true,
+    "type": "int"
+   },
+   {
+    "default": "false",
+    "description": "If Not Running",
+    "help": "Checks to see if this exact item is already running and prevents it from running again.",
+    "name": "ifNotRunning",
+    "optional": true,
+    "type": "bool"
+   }
+  ],
+  "category": "Playlist",
+  "description": "After the current item of the currently running playlist is complete, run the new playlist.  When complete, resumes the original playlist at the next position.",
+  "level": 0,
+  "name": "Insert Playlist After Current"
+ },
+ {
+  "args": [
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/playlists/playable",
+    "description": "Playlist Name",
+    "name": "name",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "default": "0",
+    "description": "Start Item Index",
+    "max": 100,
+    "min": 0,
+    "name": "startItem",
+    "optional": true,
+    "type": "int"
+   },
+   {
+    "default": "0",
+    "description": "End Item Index",
+    "max": 100,
+    "min": 0,
+    "name": "endItem",
+    "optional": true,
+    "type": "int"
+   },
+   {
+    "default": "false",
+    "description": "If Not Running",
+    "help": "Checks to see if this exact item is already running and prevents it from running again.",
+    "name": "ifNotRunning",
+    "optional": true,
+    "type": "bool"
+   }
+  ],
+  "category": "Playlist",
+  "description": "If possible, pauses the currently running playlist and then runs the new playlist.  When complete, resumes the original playlist where it was paused.",
+  "level": 0,
+  "name": "Insert Playlist Immediate"
+ },
+ {
+  "args": [
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/playlists/playable",
+    "description": "Playlist Name",
+    "name": "name",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "default": "false",
+    "description": "Immediate",
+    "name": "immediate",
+    "optional": true,
+    "type": "bool"
+   }
+  ],
+  "category": "Playlist",
+  "description": "Run a random item from the given playlist.  When complete, resumes the original playlist.",
+  "level": 1,
+  "name": "Insert Random Item From Playlist"
+ },
+ {
+  "args": [
+   {
+    "description": "Topic",
+    "name": "topic",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "description": "Message",
+    "name": "message",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "default": "false",
+    "description": "Retain",
+    "name": "retain",
+    "optional": false,
+    "type": "bool"
+   }
+  ],
+  "category": "Outputs",
+  "level": 1,
+  "name": "MQTT"
+ },
+ {
+  "category": "Media",
+  "description": "Returns the current playback status of all stream slots",
+  "level": 1,
+  "name": "Media Slot Status"
+ },
+ {
+  "category": "Playlist",
+  "level": 0,
+  "name": "Next Playlist Item"
+ },
+ {
+  "category": "Audio",
+  "description": "Apply Opus RTP audio streaming configuration",
+  "level": 3,
+  "name": "Opus RTP Apply"
+ },
+ {
+  "category": "Audio",
+  "description": "Stop all Opus RTP pipelines and clean up",
+  "level": 3,
+  "name": "Opus RTP Cleanup"
+ },
+ {
+  "category": "Outputs",
+  "level": 1,
+  "name": "Outputs Off"
+ },
+ {
+  "category": "Outputs",
+  "level": 1,
+  "name": "Outputs On"
+ },
+ {
+  "args": [
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/models?simple=true",
+    "description": "Model",
+    "name": "Model",
+    "optional": false,
+    "type": "multistring"
+   }
+  ],
+  "category": "Pixel Overlay",
+  "level": 1,
+  "name": "Overlay Model Clear"
+ },
+ {
+  "args": [
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/models?simple=true&all=true",
+    "description": "Models",
+    "name": "Models",
+    "optional": false,
+    "type": "multistring"
+   },
+   {
+    "contents": [
+     "False",
+     "Enabled",
+     "Transparent",
+     "Transparent RGB"
+    ],
+    "default": "Enabled",
+    "description": "Auto Enable/Disable",
+    "name": "AutoEnable",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/overlays/effects/",
+    "description": "Effect",
+    "name": "Effect",
+    "optional": false,
+    "type": "subcommand"
+   }
+  ],
+  "category": "Pixel Overlay",
+  "level": 1,
+  "name": "Overlay Model Effect"
+ },
+ {
+  "args": [
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/models?simple=true",
+    "description": "Model",
+    "name": "Model",
+    "optional": false,
+    "type": "multistring"
+   },
+   {
+    "contents": [
+     "Don't Set",
+     "Enabled",
+     "Transparent",
+     "TransparentRGB"
+    ],
+    "description": "State",
+    "name": "State",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "default": "#FF0000",
+    "description": "Color",
+    "name": "Color",
+    "optional": false,
+    "type": "color"
+   }
+  ],
+  "category": "Pixel Overlay",
+  "level": 1,
+  "name": "Overlay Model Fill"
+ },
+ {
+  "args": [
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/models?simple=true",
+    "description": "Model",
+    "name": "Model",
+    "optional": false,
+    "type": "multistring"
+   },
+   {
+    "contents": [
+     "Disabled",
+     "Enabled",
+     "Transparent",
+     "TransparentRGB"
+    ],
+    "description": "State",
+    "name": "State",
+    "optional": false,
+    "type": "string"
+   }
+  ],
+  "category": "Pixel Overlay",
+  "level": 1,
+  "name": "Overlay Model State"
+ },
+ {
+  "category": "Playlist",
+  "description": "If possible, pauses the currently running playlist.  This command can not be run from inside a playlist",
+  "level": 0,
+  "name": "Pause Playlist"
+ },
+ {
+  "args": [
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/pipewire/audio/routing/presets/names",
+    "description": "Routing Preset Name",
+    "name": "Preset",
+    "optional": false,
+    "type": "string"
+   }
+  ],
+  "category": "Audio",
+  "description": "Live-apply a saved PipeWire routing preset without stopping playback",
+  "level": 3,
+  "name": "Pipewire Apply Routing Preset"
+ },
+ {
+  "args": [
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/media",
+    "description": "Media",
+    "name": "media",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "default": "1",
+    "description": "Loop Count",
+    "max": 100,
+    "min": 1,
+    "name": "loop",
+    "optional": false,
+    "type": "int"
+   },
+   {
+    "default": "0",
+    "description": "Volume Adjust",
+    "max": 100,
+    "min": -100,
+    "name": "volume",
+    "optional": false,
+    "type": "int"
+   },
+   {
+    "default": "1",
+    "description": "Stream Slot",
+    "max": 5,
+    "min": 1,
+    "name": "slot",
+    "optional": false,
+    "type": "int"
+   },
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/options/PlaylistVideoOutput",
+    "description": "Video Output",
+    "name": "videoOut",
+    "optional": true,
+    "type": "string"
+   },
+   {
+    "default": "false",
+    "description": "Sync To Show",
+    "name": "sync",
+    "optional": true,
+    "type": "bool"
+   }
+  ],
+  "category": "Media",
+  "description": "Plays the media in the background",
+  "level": 0,
+  "name": "Play Media"
+ },
+ {
+  "category": "Playlist",
+  "level": 0,
+  "name": "Prev Playlist Item"
+ },
+ {
+  "args": [
+   {
+    "description": "Confirm System Reboot",
+    "name": "confirm",
+    "optional": false,
+    "type": "bool"
+   }
+  ],
+  "category": "System",
+  "description": "Reboot the Device. Requires confirmation.",
+  "level": 1,
+  "name": "Reboot"
+ },
+ {
+  "category": "System",
+  "description": "Restart the FPPD daemon.",
+  "level": 1,
+  "name": "Restart FPPD"
+ },
+ {
+  "category": "Playlist",
+  "level": 1,
+  "name": "Restart Playlist Item"
+ },
+ {
+  "category": "Playlist",
+  "level": 0,
+  "name": "Resume Playlist"
+ },
+ {
+  "args": [
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/scripts",
+    "description": "Script Name",
+    "name": "script",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "adjustable": true,
+    "description": "Script Arguments",
+    "name": "args",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "description": "Environment Variables",
+    "name": "env",
+    "optional": false,
+    "type": "string"
+   }
+  ],
+  "category": "Events",
+  "level": 1,
+  "name": "Run Script"
+ },
+ {
+  "args": [
+   {
+    "default": "true",
+    "description": "Repeat",
+    "name": "repeat",
+    "optional": false,
+    "type": "bool"
+   }
+  ],
+  "category": "Playlist",
+  "description": "Turns repeat on or off for the running playlist.  Nothing is started, stopped or restarted; the new setting is read when the playlist reaches the end of its current loop.",
+  "level": 0,
+  "name": "Set Playlist Repeat"
+ },
+ {
+  "args": [
+   {
+    "default": "1",
+    "description": "Stream Slot",
+    "max": 5,
+    "min": 1,
+    "name": "slot",
+    "optional": false,
+    "type": "int"
+   },
+   {
+    "default": "70",
+    "description": "Volume",
+    "max": 100,
+    "min": 0,
+    "name": "volume",
+    "optional": false,
+    "type": "int"
+   }
+  ],
+  "category": "Audio",
+  "description": "Sets the volume on a specific stream slot (1-5)",
+  "level": 1,
+  "name": "Set Slot Volume"
+ },
+ {
+  "args": [
+   {
+    "description": "Variable Name",
+    "help": "The name this value is stored and looked up under - reference it elsewhere as %VAR:name% (in any command's text fields) or by picking it directly in an If command's Check.",
+    "name": "name",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "children": {
+     "Expression": [
+      "expression"
+     ],
+     "Increment": [
+      "delta"
+     ],
+     "Random": [
+      "min",
+      "max"
+     ],
+     "Value": [
+      "value"
+     ]
+    },
+    "contents": [
+     "Value",
+     "Increment",
+     "Random",
+     "Expression"
+    ],
+    "default": "Value",
+    "description": "Set To",
+    "help": "<ul class='mb-0 ps-3 text-start'><li><b>Value</b>: store the text/number below as-is.</li><li><b>Increment</b>: add Amount to the variable's current value (e.g. a counter).</li><li><b>Random</b>: pick a whole number between Minimum and Maximum.</li><li><b>Expression</b>: compute a value from a formula, optionally referencing other variables by name.</li></ul>",
+    "name": "type",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "description": "Value",
+    "help": "The text or number to store.",
+    "name": "value",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "default": "1",
+    "description": "Amount",
+    "help": "Added to the variable's current value each time this command runs. Use a negative number to count down instead of up.",
+    "name": "delta",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "default": "0",
+    "description": "Minimum",
+    "help": "Lowest whole number that can be picked.",
+    "name": "min",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "default": "100",
+    "description": "Maximum",
+    "help": "Highest whole number that can be picked.",
+    "name": "max",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "description": "Expression",
+    "help": "A math formula to compute the new value, e.g. =2+3*4. Must start with '=', and can reference other variables by name (e.g. =temp*1.8+32 to convert temp to Fahrenheit).",
+    "name": "expression",
+    "optional": false,
+    "type": "expression"
+   },
+   {
+    "default": "false",
+    "description": "Persist",
+    "help": "If checked, this value is saved to disk and reloaded automatically the next time FPP starts, so it keeps its value across a restart or reboot. If unchecked (the default), the value only lives in memory and resets to unset every time FPP restarts.",
+    "name": "persist",
+    "optional": true,
+    "type": "bool"
+   }
+  ],
+  "category": "Events",
+  "level": 1,
+  "name": "Set Variable"
+ },
+ {
+  "args": [
+   {
+    "description": "Confirm System Shutdown",
+    "name": "confirm",
+    "optional": false,
+    "type": "bool"
+   }
+  ],
+  "category": "System",
+  "description": "Shut down the OS. Requires confirmation.",
+  "level": 1,
+  "name": "Shutdown"
+ },
+ {
+  "category": "Playlist",
+  "level": 1,
+  "name": "Start Next Scheduled Item"
+ },
+ {
+  "args": [
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/playlists/playable",
+    "description": "Playlist Name",
+    "name": "name",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "default": "false",
+    "description": "Repeat",
+    "name": "repeat",
+    "optional": true,
+    "type": "bool"
+   },
+   {
+    "default": "false",
+    "description": "If Not Running",
+    "help": "Checks to see if this exact item is already running and prevents it from running again.",
+    "name": "ifNotRunning",
+    "optional": true,
+    "type": "bool"
+   },
+   {
+    "default": "false",
+    "description": "Protected from Schedule Override",
+    "name": "scheduleProtected",
+    "optional": true,
+    "type": "bool"
+   }
+  ],
+  "category": "Playlist",
+  "level": 0,
+  "name": "Start Playlist"
+ },
+ {
+  "args": [
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/playlists",
+    "description": "Playlist Name",
+    "name": "name",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "description": "Item Index",
+    "max": 100,
+    "min": 1,
+    "name": "item",
+    "optional": false,
+    "type": "int"
+   },
+   {
+    "default": "false",
+    "description": "Repeat",
+    "name": "repeat",
+    "optional": true,
+    "type": "bool"
+   },
+   {
+    "default": "false",
+    "description": "If Not Running",
+    "help": "Checks to see if this exact item is already running and prevents it from running again.",
+    "name": "ifNotRunning",
+    "optional": true,
+    "type": "bool"
+   },
+   {
+    "default": "false",
+    "description": "Protected from Schedule Override",
+    "name": "scheduleProtected",
+    "optional": true,
+    "type": "bool"
+   }
+  ],
+  "category": "Playlist",
+  "level": 1,
+  "name": "Start Playlist At Item"
+ },
+ {
+  "args": [
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/playlists",
+    "description": "Playlist Name",
+    "name": "name",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "default": "false",
+    "description": "Repeat",
+    "name": "repeat",
+    "optional": true,
+    "type": "bool"
+   },
+   {
+    "default": "false",
+    "description": "If Not Running",
+    "help": "Checks to see if this exact item is already running and prevents it from running again.",
+    "name": "ifNotRunning",
+    "optional": true,
+    "type": "bool"
+   }
+  ],
+  "category": "Playlist",
+  "level": 1,
+  "name": "Start Playlist At Random Item"
+ },
+ {
+  "category": "Media",
+  "description": "Stops all running media that was created via a Command",
+  "level": 0,
+  "name": "Stop All Media"
+ },
+ {
+  "args": [
+   {
+    "default": "false",
+    "description": "After Loop",
+    "name": "loop",
+    "optional": true,
+    "type": "bool"
+   }
+  ],
+  "category": "Playlist",
+  "level": 0,
+  "name": "Stop Gracefully"
+ },
+ {
+  "args": [
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/media",
+    "description": "Media",
+    "name": "media",
+    "optional": false,
+    "type": "string"
+   }
+  ],
+  "category": "Media",
+  "description": "Stops the media in the background started via a command",
+  "level": 0,
+  "name": "Stop Media"
+ },
+ {
+  "args": [
+   {
+    "default": "1",
+    "description": "Stream Slot",
+    "max": 5,
+    "min": 1,
+    "name": "slot",
+    "optional": false,
+    "type": "int"
+   }
+  ],
+  "category": "Media",
+  "description": "Stop playback on a specific stream slot (1-5)",
+  "level": 1,
+  "name": "Stop Media Slot"
+ },
+ {
+  "category": "Playlist",
+  "level": 0,
+  "name": "Stop Now"
+ },
+ {
+  "category": "System",
+  "description": "Restart FPP in Player Mode.",
+  "level": 1,
+  "name": "Switch To Player Mode"
+ },
+ {
+  "category": "System",
+  "description": "Restart FPP in Remote Mode.",
+  "level": 1,
+  "name": "Switch To Remote Mode"
+ },
+ {
+  "args": [
+   {
+    "default": "1000",
+    "description": "Update Interval (ms)",
+    "max": 10000,
+    "min": 100,
+    "name": "UpdateInterval",
+    "optional": false,
+    "type": "int"
+   },
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/fppd/testing/tests/",
+    "description": "Test Pattern",
+    "name": "TestPattern",
+    "optional": false,
+    "type": "subcommand"
+   }
+  ],
+  "category": "Outputs",
+  "level": 1,
+  "name": "Test Start"
+ },
+ {
+  "category": "Outputs",
+  "level": 1,
+  "name": "Test Stop"
+ },
+ {
+  "args": [
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/playlists/playable",
+    "description": "Playlist Name",
+    "name": "name",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "default": "false",
+    "description": "Repeat",
+    "name": "repeat",
+    "optional": true,
+    "type": "bool"
+   },
+   {
+    "contents": [
+     "Gracefully",
+     "After Loop",
+     "Now"
+    ],
+    "default": "Gracefully",
+    "description": "Stop Type",
+    "name": "stop",
+    "optional": false,
+    "type": "string"
+   }
+  ],
+  "category": "Playlist",
+  "level": 0,
+  "name": "Toggle Playlist"
+ },
+ {
+  "args": [
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/commandPresets?names=true",
+    "description": "Preset Name",
+    "name": "name",
+    "optional": false,
+    "type": "datalist"
+   }
+  ],
+  "category": "Events",
+  "level": 0,
+  "name": "Trigger Command Preset"
+ },
+ {
+  "args": [
+   {
+    "description": "Identifier",
+    "help": "Optional. Leave blank to schedule an independent timer. A name lets a later trigger with the same name replace this one before it fires.",
+    "name": "id",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "description": "MS In Future",
+    "max": 86400000,
+    "min": 0,
+    "name": "ms",
+    "optional": false,
+    "type": "int"
+   },
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/commandPresets?names=true",
+    "description": "Preset Name",
+    "name": "name",
+    "optional": false,
+    "type": "datalist"
+   }
+  ],
+  "category": "Events",
+  "level": 1,
+  "name": "Trigger Command Preset In Future"
+ },
+ {
+  "args": [
+   {
+    "description": "Preset Slot",
+    "max": 255,
+    "min": 1,
+    "name": "slot",
+    "optional": false,
+    "type": "int"
+   }
+  ],
+  "category": "Events",
+  "level": 1,
+  "name": "Trigger Command Preset Slot"
+ },
+ {
+  "args": [
+   {
+    "description": "Preset Slot A",
+    "max": 255,
+    "min": 1,
+    "name": "SlotA",
+    "optional": false,
+    "type": "int"
+   },
+   {
+    "description": "Preset Slot B",
+    "max": 255,
+    "min": 1,
+    "name": "SlotB",
+    "optional": false,
+    "type": "int"
+   },
+   {
+    "description": "Preset Slot C",
+    "max": 255,
+    "min": 1,
+    "name": "SlotC",
+    "optional": false,
+    "type": "int"
+   },
+   {
+    "description": "Preset Slot D",
+    "max": 255,
+    "min": 1,
+    "name": "SlotD",
+    "optional": false,
+    "type": "int"
+   }
+  ],
+  "category": "Events",
+  "level": 1,
+  "name": "Trigger Multiple Command Preset Slots"
+ },
+ {
+  "args": [
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/commandPresets?names=true",
+    "description": "Preset Name 1",
+    "name": "NameA",
+    "optional": false,
+    "type": "datalist"
+   },
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/commandPresets?names=true",
+    "description": "Preset Name 2",
+    "name": "NameB",
+    "optional": false,
+    "type": "datalist"
+   },
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/commandPresets?names=true",
+    "description": "Preset Name 3",
+    "name": "NameC",
+    "optional": false,
+    "type": "datalist"
+   },
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/commandPresets?names=true",
+    "description": "Preset Name 4",
+    "name": "NameD",
+    "optional": false,
+    "type": "datalist"
+   },
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/commandPresets?names=true",
+    "description": "Preset Name 5",
+    "name": "NameE",
+    "optional": false,
+    "type": "datalist"
+   },
+   {
+    "allowBlanks": false,
+    "contentListUrl": "api/commandPresets?names=true",
+    "description": "Preset Name 6",
+    "name": "NameF",
+    "optional": false,
+    "type": "datalist"
+   }
+  ],
+  "category": "Events",
+  "level": 1,
+  "name": "Trigger Multiple Command Presets"
+ },
+ {
+  "args": [
+   {
+    "description": "URL",
+    "name": "name",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "contents": [
+     "GET",
+     "POST"
+    ],
+    "default": "GET",
+    "description": "Method",
+    "name": "method",
+    "optional": false,
+    "type": "string"
+   },
+   {
+    "description": "Post Data",
+    "name": "data",
+    "optional": false,
+    "type": "string"
+   }
+  ],
+  "category": "Events",
+  "level": 1,
+  "name": "URL"
+ },
+ {
+  "args": [
+   {
+    "default": "0",
+    "description": "Volume",
+    "max": 100,
+    "min": -100,
+    "name": "volume",
+    "optional": false,
+    "type": "int"
+   },
+   {
+    "allowBlanks": true,
+    "contentListUrl": "api/pipewire/audio/targets",
+    "description": "Target",
+    "name": "target",
+    "optional": true,
+    "type": "string"
+   }
+  ],
+  "category": "Audio",
+  "description": "Adjust volume either up or down by the given amount. (-100 - 100)",
+  "level": 0,
+  "name": "Volume Adjust"
+ },
+ {
+  "args": [
+   {
+    "default": "0",
+    "description": "Volume",
+    "max": 100,
+    "min": 0,
+    "name": "volume",
+    "optional": false,
+    "type": "int"
+   }
+  ],
+  "category": "Audio",
+  "description": "Decreases the volume by the given amount (0 - 100)",
+  "level": 0,
+  "name": "Volume Decrease"
+ },
+ {
+  "args": [
+   {
+    "default": "0",
+    "description": "Volume",
+    "max": 100,
+    "min": 0,
+    "name": "volume",
+    "optional": false,
+    "type": "int"
+   }
+  ],
+  "category": "Audio",
+  "description": "Increases the volume by the given amount (0 - 100)",
+  "level": 0,
+  "name": "Volume Increase"
+ },
+ {
+  "args": [
+   {
+    "adjustable": true,
+    "adjustableGetValueURL": "api/fppd/volume?simple=true",
+    "default": "70",
+    "description": "Volume",
+    "max": 100,
+    "min": 0,
+    "name": "volume",
+    "optional": false,
+    "type": "int"
+   },
+   {
+    "allowBlanks": true,
+    "contentListUrl": "api/pipewire/audio/targets",
+    "description": "Target",
+    "name": "target",
+    "optional": true,
+    "type": "string"
+   }
+  ],
+  "category": "Audio",
+  "description": "Sets the volume to the specific value. (0 - 100)",
+  "level": 0,
+  "name": "Volume Set"
+ }
+]

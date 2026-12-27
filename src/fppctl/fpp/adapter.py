@@ -97,6 +97,11 @@ class FppAdapter(Protocol):
         """The loaded playlist in running order, or None if nothing is loaded."""
         ...
 
+    def items_are_saved_rows(self) -> bool:
+        """What an item number counts on the FPP answering right now; see
+        jumps_by_saved_row. Raises FppError if FPP will not say."""
+        ...
+
     def start_at_item(self, playlist: str, index: int) -> None:
         """Jump to a playlist position — how a vote result gets played."""
         ...
@@ -216,6 +221,22 @@ def major_minor(version: str) -> str:
     """'9.5.1' -> '9.5'. FPP ships patch releases that change nothing we use."""
     parts = str(version).strip().lstrip("vV").split(".")
     return ".".join(parts[:2]) if len(parts) >= 2 else (parts[0] if parts else "")
+
+
+def jumps_by_saved_row(version: str) -> bool:
+    """Does "Start Playlist At Item N" mean row N of the SAVED playlist file?
+
+    Through FPP 10.2, N counts in the list as FPP is running it (shuffled by
+    Randomize). From 10.3, N is a row of the saved file, lead-in included; FPP
+    plays that row next and reshuffles the rest. Read from the source of each
+    release's Playlist.cpp (FileRowToPosition). FPP reports no error either
+    way, so the wrong choice just plays the wrong song.
+    """
+    try:
+        major, minor = (int(p) for p in (major_minor(version) + ".0").split(".")[:2])
+    except ValueError:
+        return False
+    return (major, minor) >= (10, 3)
 
 
 def untested_version_warning(version: str | None) -> str | None:

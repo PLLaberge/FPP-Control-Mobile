@@ -1,0 +1,44 @@
+{
+ "HostName": "Test-FPP-10x",
+ "HostDescription": "Test Controller",
+ "Platform": "Raspberry Pi",
+ "Variant": "Pi 3 Model B",
+ "SubPlatform": "Raspberry Pi 3 Model B Rev 1.2",
+ "backgroundColor": "000000",
+ "Mode": "player",
+ "Logo": "Raspberry_Pi_3.svg",
+ "Version": "10.6",
+ "Branch": "v10.6",
+ "multisync": true,
+ "OSVersion": "v2026-12b (64bit)",
+ "OSRelease": "Debian GNU/Linux 13 (trixie)",
+ "channelRanges": "0-31,4608-27135,30208-49151",
+ "majorVersion": 10,
+ "minorVersion": 6,
+ "typeId": 8,
+ "channelInputsEnabled": false,
+ "channelOutputsEnabled": true,
+ "uuid": "M1-000000003737010f",
+ "Utilization": {
+  "CPU": 8.045018757815754,
+  "Memory": 24.5438338247165,
+  "Uptime": "0:15",
+  "Disk": {
+   "Media": {
+    "Free": 25709813760,
+    "Total": 30818050048
+   },
+   "Root": {
+    "Free": 25709813760,
+    "Total": 30818050048
+   }
+  }
+ },
+ "Kernel": "6.18.67-v8+",
+ "LocalGitVersion": "6a811b4b2",
+ "RemoteGitVersion": "e80770217",
+ "UpgradeSource": "github.com",
+ "IPs": [
+  "192.168.0.171"
+ ]
+}

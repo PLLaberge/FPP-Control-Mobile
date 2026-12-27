@@ -584,3 +584,27 @@ def test_the_captured_running_playlist_parses_in_fpp_item_numbers():
     running = parse_running_playlist(payload)
     assert running and running.entries
     assert running.entries[0].index == len(payload.get("leadIn") or []) + 1
+
+
+def test_repeat_over_http_restarts_the_current_song_by_saved_row_on_fpp_10():
+    """The status index is the shuffled position; FPP 10.3+ wants the file row."""
+    import httpx
+    from fppctl.fpp import HttpFppAdapter
+    sent = []
+
+    def fpp(request):
+        path = request.url.path
+        if path == "/api/command":
+            sent.append(json.loads(request.content))
+            return httpx.Response(200, json={})
+        return httpx.Response(200, json={
+            "/api/system/info": {"Version": "10.6"},
+            "/api/fppd/status": {"status": 1, "current_sequence": "B.fseq",
+                                 "current_playlist": {"playlist": "P", "index": "7"}},
+            "/api/playlist/P": {"mainPlaylist": [{"sequenceName": "A.fseq"},
+                                                 {"sequenceName": "B.fseq"}]},
+        }[path])
+
+    client = httpx.Client(transport=httpx.MockTransport(fpp))
+    HttpFppAdapter("http://fpp", client=client).set_repeat(False)
+    assert sent[0]["args"][:3] == ["P", "2", "false"]

@@ -52,6 +52,13 @@ repo's `CLAUDE.md` decision 1.
    `start_playlist_at`, which already takes `repeat`. The fake gained
    `randomize` to model FPP's shuffle.
 
+4. **FPP 10.3+ item numbers (2026-12-27).** `jumps_by_saved_row` and
+   `items_are_saved_rows()` are copied from New-FPP-Voting (its CLAUDE.md
+   section 18): from 10.3 an item number is a row of the saved playlist.
+   `_play_sequence` and the HTTP `set_repeat` fallback use it. On the `fpp10`
+   branch, `pluginInfo.json` sends FPP 10 installs to `fpp10`; set it back to
+   `main` on merge.
+
 ## Syncing
 
 When New-FPP-Voting's `fpp/` changes, re-copy the file and re-apply the fenced

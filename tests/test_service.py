@@ -401,3 +401,23 @@ def test_next_sequence_follows_the_running_order(client, fake):
     fake.start_playlist("Evening Loop")
     running = [e.sequence_name for e in fake.get_running_playlist().entries]
     assert client.get("/api/status").json()["next_sequence"] == running[1]
+
+
+# --- FPP 10.3+: an item number is a row of the saved playlist ---------------
+@pytest.mark.parametrize("randomize", [True, False])
+def test_play_song_lands_on_the_right_song_on_fpp_10(client, fake, randomize):
+    fake._version, fake.randomize = "10.6", randomize
+    fake.start_playlist("Evening Loop")
+    for want in [e.sequence_name for e in fake.playlists["Evening Loop"]]:
+        client.post("/api/command/play-song",
+                    json={"name": "Evening Loop", "sequence": want})
+        assert fake.get_status().sequence_name == want
+
+
+def test_play_song_starts_a_stopped_show_on_fpp_10(client, fake):
+    fake._version, fake.randomize = "10.6", True
+    for want in [e.sequence_name for e in fake.playlists["Evening Loop"]]:
+        fake.stop_now()
+        client.post("/api/command/play-song",
+                    json={"name": "Evening Loop", "sequence": want})
+        assert fake.get_status().sequence_name == want
