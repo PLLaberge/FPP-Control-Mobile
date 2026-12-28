@@ -200,7 +200,7 @@ class FppAdapter(Protocol):
 # Versions we have actually tested against. Do not widen this without running
 # the contract tests; the old plugin declared open-ended support for versions
 # that did not exist yet, and shipped broken to people who trusted it.
-TESTED_FPP_VERSIONS = ("8.0", "9.0", "9.5")
+TESTED_FPP_VERSIONS = ("8.0", "9.0", "9.5", "10.6")
 
 # Status values a ShowStatus may carry. 'unknown' means we could not reach FPP,
 # which is different from knowing it is idle — the service must not close an

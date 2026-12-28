@@ -6,17 +6,17 @@
  "branch": "v10.6",
  "bridging": false,
  "channelInputsEnabled": true,
- "channelOutputsEnabled": true,
+ "channelOutputsEnabled": false,
  "current_playlist": {
-  "count": "0",
-  "description": "",
+  "count": "5",
+  "description": "Test playlist made for the FPP 10 checks",
   "generated": false,
-  "index": "0",
-  "playlist": "",
-  "type": ""
+  "index": "1",
+  "playlist": "FPP10 Test",
+  "type": "both"
  },
- "current_sequence": "",
- "current_song": "",
+ "current_sequence": "300 Violin Orchestra.fseq",
+ "current_song": "13 300 Violin Orchestra.mp3",
  "dateStr": "Sun Dec 27",
  "fppd": "running",
  "global_pause": {
@@ -26,49 +26,60 @@
  },
  "host_description": "Test Controller",
  "host_name": "Test-FPP-10x",
- "media_playing": false,
+ "media_playing": true,
+ "milliseconds_elapsed": 8520,
  "mode": 2,
  "mode_name": "player",
- "multisync": true,
+ "multisync": false,
  "next_playlist": {
   "playlist": "Scheduler is disabled.",
   "start_time": ""
  },
  "platform": "Raspberry Pi",
  "powerBad": true,
- "random": 0,
- "repeat_mode": "0",
+ "random": 1,
+ "repeat_mode": 1,
  "scheduler": {
+  "currentPlaylist": {
+   "playlistName": "FPP10 Test"
+  },
   "enabled": 0,
   "nextPlaylist": {
    "playlistName": "Scheduler is disabled.",
    "scheduledStartTime": 1798385597,
    "scheduledStartTimeStr": ""
   },
-  "status": "idle"
+  "status": "manual"
  },
- "seconds_played": "0",
- "seconds_remaining": "0",
+ "seconds_elapsed": "8",
+ "seconds_played": "8",
+ "seconds_remaining": "169",
  "sensors": [
   {
-   "formatted": "44.0",
+   "formatted": "47.2",
    "label": "CPU: ",
    "postfix": "",
    "prefix": "",
-   "value": 44.008,
+   "value": 47.236,
    "valueType": "Temperature"
   }
  ],
- "status": 0,
- "status_name": "idle",
+ "status": 1,
+ "status_name": "playing",
  "streamSlots": [
   {
    "isBackground": false,
-   "mediaFilename": "",
+   "mediaFilename": "13 300 Violin Orchestra.mp3",
+   "minutesTotal": 2,
    "nodeDescription": "FPP Media Stream 1",
    "nodeName": "fppd_stream_1",
+   "secondsElapsed": 8,
+   "secondsRemaining": 169,
+   "secondsTotal": 58,
    "slot": 1,
-   "status": "idle"
+   "status": "playing",
+   "subSecondsElapsed": 52,
+   "subSecondsRemaining": 58
   },
   {
    "isBackground": false,
@@ -103,19 +114,19 @@
    "status": "idle"
   }
  ],
- "systemUptimeTotalSeconds": 919,
- "time": "Sun Dec 27 17:39:09 CST 2026",
- "timeStr": "05:39 PM",
- "timeStrFull": "05:39:09 PM",
- "time_elapsed": "00:00",
- "time_remaining": "00:00",
- "uptime": "11:33",
+ "systemUptimeTotalSeconds": 5014,
+ "time": "Sun Dec 27 18:47:24 CST 2026",
+ "timeStr": "06:47 PM",
+ "timeStrFull": "06:47:24 PM",
+ "time_elapsed": "00:08",
+ "time_remaining": "02:49",
+ "uptime": "01:00:28",
  "uptimeDays": 0,
- "uptimeHours": 0,
- "uptimeMinutes": 11,
- "uptimeSeconds": 33,
- "uptimeStr": "0 days, 0 hours, 11 minutes, 33 seconds",
- "uptimeTotalSeconds": 693,
+ "uptimeHours": 1,
+ "uptimeMinutes": 0,
+ "uptimeSeconds": 28,
+ "uptimeStr": "0 days, 1 hours, 0 minutes, 28 seconds",
+ "uptimeTotalSeconds": 3628,
  "uuid": "M1-000000003737010f",
  "version": "10.6",
  "volume": 85,

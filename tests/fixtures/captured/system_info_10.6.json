@@ -9,27 +9,27 @@
  "Logo": "Raspberry_Pi_3.svg",
  "Version": "10.6",
  "Branch": "v10.6",
- "multisync": true,
+ "multisync": false,
  "OSVersion": "v2026-12b (64bit)",
  "OSRelease": "Debian GNU/Linux 13 (trixie)",
- "channelRanges": "0-31,4608-27135,30208-49151",
+ "channelRanges": "0-31",
  "majorVersion": 10,
  "minorVersion": 6,
  "typeId": 8,
  "channelInputsEnabled": false,
- "channelOutputsEnabled": true,
+ "channelOutputsEnabled": false,
  "uuid": "M1-000000003737010f",
  "Utilization": {
-  "CPU": 8.045018757815754,
-  "Memory": 24.5438338247165,
-  "Uptime": "0:15",
+  "CPU": 7.975046366548639,
+  "Memory": 37.25044138151334,
+  "Uptime": "1:23",
   "Disk": {
    "Media": {
-    "Free": 25709813760,
+    "Free": 25601687552,
     "Total": 30818050048
    },
    "Root": {
-    "Free": 25709813760,
+    "Free": 25601687552,
     "Total": 30818050048
    }
   }

@@ -522,7 +522,7 @@ def test_tested_versions_were_not_widened_without_captures():
     Adding a version here without a capture from that FPP repeats the mistake.
     """
     from fppctl.fpp import TESTED_FPP_VERSIONS
-    assert TESTED_FPP_VERSIONS == ("8.0", "9.0", "9.5")
+    assert TESTED_FPP_VERSIONS == ("8.0", "9.0", "9.5", "10.6")
     for version in TESTED_FPP_VERSIONS:
         captured = CAPTURED / f"fppd_status_{version}.json"
         if not captured.exists():
@@ -608,3 +608,15 @@ def test_repeat_over_http_restarts_the_current_song_by_saved_row_on_fpp_10():
     client = httpx.Client(transport=httpx.MockTransport(fpp))
     HttpFppAdapter("http://fpp", client=client).set_repeat(False)
     assert sent[0]["args"][:3] == ["P", "2", "false"]
+
+
+def test_the_running_playlist_captured_from_fpp_10_parses():
+    """Captured from the test FPP (10.6) while it was playing, 2026-12-27."""
+    from fppctl.fpp import parse_running_playlist
+    payload = json.loads(
+        (CAPTURED / "running_playlist_fpp10-test_10.6.json").read_text())
+    running = parse_running_playlist(payload)
+    assert [e.index for e in running.entries] == [1, 2, 3, 4, 5]
+    assert all(e.sequence_name.endswith(".fseq") and e.media_name
+               for e in running.entries)
+    assert running.repeat is True
