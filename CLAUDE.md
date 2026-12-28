@@ -443,6 +443,14 @@ Asked for by Paulin 2026-12-28; same item in FPP Voting, so design the two as a
 pair. Put an `icon.png` (128x128 or 256x256) in this repo's root; FPP 10 shows
 it with no code change, and shows initials without one.
 
+### FPP 11: use POST for the playlist controls
+
+FPP 10.3 deprecated state-changing GET routes and FPP 11 will require POST.
+Affected here: every `_rest()` call in `fpp/http.py` (`/api/playlists/stop`,
+`stopgracefully`, `pause`, `resume`) and `tools/probe_controls.py`. The POST form
+arrived in 10.3, so change it only once no player on 9.x is in use, or fall back
+to GET. Noted 2026-12-28; the vendored adapter in FPP Voting has one such call.
+
 ### Anything else
 
 Name further "additional functions" as they come up, so the layout reserves
