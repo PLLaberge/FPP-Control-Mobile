@@ -449,7 +449,8 @@ FPP 10.3 deprecated state-changing GET routes and FPP 11 will require POST.
 Affected here: every `_rest()` call in `fpp/http.py` (`/api/playlists/stop`,
 `stopgracefully`, `pause`, `resume`) and `tools/probe_controls.py`. The POST form
 arrived in 10.3, so change it only once no player on 9.x is in use, or fall back
-to GET. Noted 2026-12-28; the vendored adapter in FPP Voting has one such call.
+to GET. FPP 11 is expected around summer 2027, so do this in spring 2027.
+Noted 2026-12-28; the vendored adapter in FPP Voting has one such call.
 
 ### Anything else
 
