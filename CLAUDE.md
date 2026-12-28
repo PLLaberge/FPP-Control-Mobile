@@ -437,6 +437,12 @@ deferred "play this song **next**" above. FPP Voting's follower sees a new
 song and opens a fresh round exactly as it does for Next, so there is no
 second driver racing it for a round.
 
+### Plugin icon for FPP 10's Plugin Manager
+
+Asked for by Paulin 2026-12-28; same item in FPP Voting, so design the two as a
+pair. Put an `icon.png` (128x128 or 256x256) in this repo's root; FPP 10 shows
+it with no code change, and shows initials without one.
+
 ### Anything else
 
 Name further "additional functions" as they come up, so the layout reserves
